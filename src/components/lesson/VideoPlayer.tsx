@@ -13,7 +13,8 @@ import { CodeBlock } from '../code/CodeBlock';
 import { CheckpointModal } from './CheckpointModal';
 import { useScreenInit } from '../../useScreenInit.js';
 import { formatTime, clamp } from '../../utils/math';
-import { videoCaptions, videoLesson, videoMarkers } from '../../data/course';
+import { videoCaptions, videoLesson, videoMarkers, checkpointQuestions } from '../../data/course';
+import type { CheckpointQuestion } from '../../types/learning';
 
 const checkpoints = videoMarkers.filter((m) => m.checkpoint).map((m) => m.sec);
 const codeLineCount = videoLesson.code.split('\n').length;
@@ -22,6 +23,7 @@ const RATES = [1, 1.25, 1.5, 2];
 export function VideoPlayer() {
   const screenInit = useScreenInit() as { checkpointOpen?: boolean };
   const [modalOpen, setModalOpen] = useState(Boolean(screenInit.checkpointOpen));
+  const [activeQuestion, setActiveQuestion] = useState<CheckpointQuestion | undefined>(undefined);
   const [muted, setMuted] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(true);
   const [playing, setPlaying] = useState(false);
@@ -102,11 +104,13 @@ export function VideoPlayer() {
 
     // Check for checkpoints
     const hit = checkpoints.find(
-      (c) => !clearedCheckpoints.current.has(c) && Math.abs(cur - c) < 1
+      (c) => !clearedCheckpoints.current.has(c) && cur >= c && cur < c + 1.2
     );
     if (hit !== undefined) {
       pause();
       clear(hit);
+      const q = checkpointQuestions.find((item) => item.sec === hit);
+      setActiveQuestion(q);
       setModalOpen(true);
     }
   };
@@ -152,10 +156,10 @@ export function VideoPlayer() {
 
                 {/* Overlaid preview badge when paused */}
                 {!playing && (
-                  <div className="absolute inset-0 bg-white/95 flex flex-col items-center justify-center p-4 text-center">
-                    <AtomIcon className="mx-auto h-8 w-8 text-[#00a8d6]" />
-                    <p className="mt-3 text-xl font-bold text-ink md:text-2xl">Hello, Kaushalya!</p>
-                    <span className="mt-2 text-xs font-semibold text-primary">Click to play video</span>
+                  <div className="absolute inset-0 bg-code/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+                    <AtomIcon className="mx-auto h-8 w-8 text-[#61dafb]" />
+                    <p className="mt-3 text-lg font-bold text-white">{videoLesson.title}</p>
+                    <span className="mt-2 text-xs font-semibold text-primary-400">Click to play with interactive checkpoints</span>
                   </div>
                 )}
               </div>
@@ -293,10 +297,11 @@ export function VideoPlayer() {
 
       <CheckpointModal
         open={modalOpen}
-        timeLabel={formatTime(videoLesson.checkpointSec)}
+        timeLabel={formatTime(activeQuestion?.sec || time)}
+        question={activeQuestion}
         onClose={closeModal}
         onContinue={() => {
-          clear(videoLesson.checkpointSec);
+          if (activeQuestion) clear(activeQuestion.sec);
           setModalOpen(false);
           play();
         }}

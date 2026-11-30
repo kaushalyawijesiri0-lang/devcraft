@@ -29,6 +29,15 @@ export interface VideoMarker {
   checkpoint?: boolean;
 }
 
+export interface CheckpointQuestion {
+  sec: number;
+  prompt: string;
+  label?: string;
+  code: string;
+  answers: string[];
+  explanation?: string;
+}
+
 export interface LessonResource {
   id: string;
   label: string;

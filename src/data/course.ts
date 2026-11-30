@@ -1,4 +1,4 @@
-import type { CourseLesson, LessonResource, NoteSection, VideoMarker } from '../types/learning';
+import type { CheckpointQuestion, CourseLesson, LessonResource, NoteSection, VideoMarker } from '../types/learning';
 
 export const course = {
   title: 'React Fundamentals',
@@ -64,17 +64,37 @@ export const learningOutcomes = [
 export const videoLesson = {
   title: 'Passing data with props',
   durationSec: 510,
-  startSec: 188,
-  checkpointSec: 200,
+  startSec: 0,
+  checkpointSec: 6,
   caption: 'Learn how to pass and display props in a reusable component.',
   code: 'function Greeting({ name }) {\n  return (\n    <h1>Hello, {name}!</h1>\n  );\n}\n\nexport default function App() {\n  return <Greeting name="Kaushalya" />;\n}',
   videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
 };
 
 export const videoMarkers: VideoMarker[] = [
+  { sec: 6, label: 'Checkpoint · Props parameter', checkpoint: true },
   { sec: 200, label: 'Checkpoint · Reading props', checkpoint: true },
   { sec: 320, label: 'Destructuring props' },
   { sec: 420, label: 'Reusing components' },
+];
+
+export const checkpointQuestions: CheckpointQuestion[] = [
+  {
+    sec: 6,
+    prompt: 'Name the parameter that receives data in a React component.',
+    label: 'Greeting.js',
+    code: 'function Greeting(__BLANK__) {\n  return <h1>Hello!</h1>;\n}',
+    answers: ['props'],
+    explanation: 'React passes data into the function as an object named props.',
+  },
+  {
+    sec: 200,
+    prompt: 'Complete the code to display the name prop.',
+    label: 'Missing property',
+    code: 'function Greeting(props) {\n  return <h2>Hello, {props.__BLANK__}</h2>;\n}',
+    answers: ['name'],
+    explanation: 'Props are accessed as properties on the props object.',
+  },
 ];
 
 export const videoCaptions = [

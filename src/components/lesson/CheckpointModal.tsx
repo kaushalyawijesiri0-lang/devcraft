@@ -5,21 +5,25 @@ import { CodeBlock } from '../code/CodeBlock';
 import { Button } from '../ui/Button';
 import { StreakFlame } from '../ui/StreakFlame';
 import { checkpoint } from '../../data/course';
+import type { CheckpointQuestion } from '../../types/learning';
 
 interface CheckpointModalProps {
   open: boolean;
   timeLabel: string;
+  question?: CheckpointQuestion;
   onClose: () => void;
   onContinue: () => void;
 }
 
 type Status = 'idle' | 'wrong' | 'correct';
 
-export function CheckpointModal({ open, timeLabel, onClose, onContinue }: CheckpointModalProps) {
+export function CheckpointModal({ open, timeLabel, question, onClose, onContinue }: CheckpointModalProps) {
   const [value, setValue] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [tries, setTries] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const activeQ = question || checkpoint;
 
   useEffect(() => {
     if (!open) return;
@@ -38,7 +42,8 @@ export function CheckpointModal({ open, timeLabel, onClose, onContinue }: Checkp
   }, [open, onClose]);
 
   const check = () => {
-    const correct = checkpoint.answers.includes(value.trim());
+    const clean = value.trim().toLowerCase();
+    const correct = activeQ.answers.some((a) => a.trim().toLowerCase() === clean);
     setStatus(correct ? 'correct' : 'wrong');
     setTries((n) => n + 1);
   };
@@ -86,13 +91,13 @@ export function CheckpointModal({ open, timeLabel, onClose, onContinue }: Checkp
             </div>
 
             <h2 id="checkpoint-title" className="mt-2 text-2xl font-bold tracking-tight">
-              {checkpoint.prompt}
+              {activeQ.prompt}
             </h2>
 
             <div className="mt-5">
               <CodeBlock
-                code={checkpoint.code}
-                label={checkpoint.label}
+                code={activeQ.code}
+                label={activeQ.label}
                 renderBlank={() => (
                   <input
                     ref={inputRef}
@@ -117,14 +122,14 @@ export function CheckpointModal({ open, timeLabel, onClose, onContinue }: Checkp
             {status === 'wrong' && (
               <p className="mt-3 flex items-center gap-2 text-sm text-danger" role="alert">
                 <InfoIcon className="h-4 w-4 shrink-0" />
-                Not quite. The component renders props.name in the heading.
+                {activeQ.explanation ? `Hint: ${activeQ.explanation}` : 'Not quite. Check your syntax and try again.'}
               </p>
             )}
 
             {status === 'correct' && (
               <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-success" role="alert">
                 <CircleCheckIcon className="h-4 w-4 shrink-0 fill-success text-white" />
-                Spot on! props are accessed as properties on the props object.
+                {activeQ.explanation || 'Spot on! Correct answer.'}
               </p>
             )}
 
