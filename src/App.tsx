@@ -11,6 +11,9 @@ import { ScrollToTop } from './components/layout/ScrollToTop';
 import { ComingSoon } from './pages/ComingSoon';
 import { LaunchpadDashboard } from './pages/LaunchpadDashboard';
 
+// Module 01: Theory Dojo
+import { TheoryDojoCoursePage, TheoryDojoLessonPage } from './modules/theory-dojo';
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -30,8 +33,10 @@ export function App() {
             <Route path="/dashboard" element={<LaunchpadDashboard />} />
             <Route path="/launchpad" element={<Navigate to="/dashboard" replace />} />
 
-            {/* Feature Modules - Handled by ComingSoon until each member connects their module */}
-            <Route path="/theory-dojo/*" element={<ComingSoon />} />
+            {/* Module 01: Theory Dojo */}
+            <Route path="/theory-dojo" element={<TheoryDojoCoursePage />} />
+            <Route path="/theory-dojo/lesson/:lessonId" element={<TheoryDojoLessonPage />} />
+            <Route path="/theory-dojo/*" element={<Navigate to="/theory-dojo" replace />} />
             <Route path="/guided/*" element={<ComingSoon />} />
             <Route path="/guided-workspace" element={<ComingSoon />} />
             <Route path="/arena/*" element={<ComingSoon />} />
