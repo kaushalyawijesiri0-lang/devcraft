@@ -11,8 +11,12 @@ import { ScrollToTop } from './components/layout/ScrollToTop';
 import { ComingSoon } from './pages/ComingSoon';
 import { LaunchpadDashboard } from './pages/LaunchpadDashboard';
 
-// Module 01: Theory Dojo
-import { TheoryDojoCoursePage, TheoryDojoLessonPage } from './modules/theory-dojo';
+// Module 01: Theory Dojo (Exact components from zip)
+import { Lesson } from './pages/theory-dojo/Lesson';
+import { CodePuzzle } from './pages/theory-dojo/CodePuzzle';
+import { PuzzleComplete } from './pages/theory-dojo/PuzzleComplete';
+import { PuzzlePractice } from './pages/theory-dojo/PuzzlePractice';
+import { MyProgress } from './pages/theory-dojo/MyProgress';
 
 export function App() {
   return (
@@ -33,10 +37,12 @@ export function App() {
             <Route path="/dashboard" element={<LaunchpadDashboard />} />
             <Route path="/launchpad" element={<Navigate to="/dashboard" replace />} />
 
-            {/* Module 01: Theory Dojo */}
-            <Route path="/theory-dojo" element={<TheoryDojoCoursePage />} />
-            <Route path="/theory-dojo/lesson/:lessonId" element={<TheoryDojoLessonPage />} />
-            <Route path="/theory-dojo/*" element={<Navigate to="/theory-dojo" replace />} />
+            {/* Module 01: Theory Dojo (Exact routes from zip) */}
+            <Route path="/theory-dojo" element={<Lesson />} />
+            <Route path="/theory-dojo/puzzle" element={<CodePuzzle />} />
+            <Route path="/theory-dojo/result/complete" element={<PuzzleComplete />} />
+            <Route path="/theory-dojo/result/practice" element={<PuzzlePractice />} />
+            <Route path="/theory-dojo/progress" element={<MyProgress />} />
             <Route path="/guided/*" element={<ComingSoon />} />
             <Route path="/guided-workspace" element={<ComingSoon />} />
             <Route path="/arena/*" element={<ComingSoon />} />

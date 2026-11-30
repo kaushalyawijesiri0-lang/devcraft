@@ -1,0 +1,67 @@
+import type { PuzzleQuestion } from '../types/learning';
+
+export const puzzleQuestions: PuzzleQuestion[] = [
+  {
+    id: 1,
+    topic: 'Component basics',
+    prompt: 'Name the parameter that receives props.',
+    instruction: 'Fill in the function parameter so the body works.',
+    fileName: 'Greeting.js',
+    code: 'function Greeting(__BLANK__) {\n  return <h2>Hello, {props.name}!</h2>;\n}',
+    answers: ['props'],
+    hint: 'Look at how the body reads the data — the parameter needs the same name.',
+    explanation: 'The body reads `props.name`, so the parameter must be called `props`.',
+  },
+  {
+    id: 2,
+    topic: 'Passing props',
+    prompt: 'Pass a name to the Greeting component.',
+    instruction: 'Use the string "Kaushalya" as the prop value.',
+    fileName: 'App.js',
+    code: 'function App() {\n  return (\n    <Greeting name={__BLANK__} />\n  );\n}',
+    answers: ['"Kaushalya"', "'Kaushalya'"],
+    hint: 'Text values in JavaScript need quotes around them.',
+    explanation: 'Strings need quotes: `name={"Kaushalya"}`, or simply `name="Kaushalya"`.',
+  },
+  {
+    id: 3,
+    topic: 'Reading props',
+    prompt: 'Display the name the parent passed in.',
+    instruction: 'The parent renders <Greeting name="Kaushalya" />.',
+    fileName: 'Greeting.js',
+    code: 'function Greeting(props) {\n  return <h2>Hello, {__BLANK__}!</h2>;\n}',
+    answers: ['props.name'],
+    hint: 'Props arrive as one object. Read the key the parent used.',
+    explanation: 'The parent passes a name prop, so read it with `props.name`.',
+  },
+  {
+    id: 4,
+    topic: 'Destructuring props',
+    prompt: 'Destructure the name prop.',
+    instruction: 'Pull name out of props right in the parameter list.',
+    fileName: 'Greeting.js',
+    code: 'function Greeting({ __BLANK__ }) {\n  return <h2>Hello, {name}!</h2>;\n}',
+    answers: ['name'],
+    hint: 'The name inside the braces must match the variable used in the body.',
+    explanation: 'Writing `{ name }` pulls `props.name` into a variable called `name`.',
+  },
+  {
+    id: 5,
+    topic: 'Default props',
+    prompt: 'Give the label prop a default value.',
+    instruction: 'Use "Click me" when no label is passed.',
+    fileName: 'Button.js',
+    code: 'function Button({ label = __BLANK__ }) {\n  return <button>{label}</button>;\n}',
+    answers: ['"Click me"', "'Click me'"],
+    hint: 'A default value is just a normal JavaScript value — strings still need quotes.',
+    explanation: 'Defaults use normal JavaScript values, so the string needs quotes: `"Click me"`.',
+  },
+];
+
+export const sampleAttemptAnswers: Record<number, string> = {
+  1: 'props',
+  2: '"Kaushalya"',
+  3: 'props.title',
+  4: 'name',
+  5: 'Click me',
+};
