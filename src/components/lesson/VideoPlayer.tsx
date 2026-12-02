@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AtomIcon,
@@ -12,21 +12,23 @@ import {
 import { CodeBlock } from '../code/CodeBlock';
 import { CheckpointModal } from './CheckpointModal';
 import { formatTime, clamp } from '../../utils/math';
-import { videoCaptions, videoLesson, videoMarkers, checkpointQuestions } from '../../data/course';
-import type { CheckpointQuestion } from '../../types/learning';
+import type { CheckpointQuestion, VideoLessonData } from '../../types/learning';
 
-const checkpoints = videoMarkers.filter((m) => m.checkpoint).map((m) => m.sec);
-const codeLineCount = videoLesson.code.split('\n').length;
 const RATES = [1, 1.25, 1.5, 2];
 
-export function VideoPlayer() {
+interface VideoPlayerProps {
+  courseTitle?: string;
+  video?: VideoLessonData | null;
+}
+
+export function VideoPlayer({ courseTitle = 'Theory Dojo', video }: VideoPlayerProps) {
   const [modalOpen, setModalOpen] = useState(false);
-  const [activeQuestion, setActiveQuestion] = useState<CheckpointQuestion | undefined>(undefined);
+  const [activeQuestion, setActiveQuestion] = useState<CheckpointQuestion | null>(null);
   const [muted, setMuted] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(true);
   const [playing, setPlaying] = useState(false);
-  const [time, setTime] = useState(videoLesson.startSec);
-  const [duration, setDuration] = useState(videoLesson.durationSec);
+  const [time, setTime] = useState(video?.startSec ?? 0);
+  const [duration, setDuration] = useState(video?.durationSec ?? 0);
   const [rate, setRate] = useState(1);
 
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -34,19 +36,34 @@ export function VideoPlayer() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const clearedCheckpoints = useRef(new Set<number>());
 
+  const markers = video?.markers ?? [];
+  const captions = video?.captions ?? [];
+  const checkpointQuestions = video?.checkpoints ?? [];
+  const checkpoints = markers.filter((m) => m.checkpoint).map((m) => m.sec);
+  const codeLines = video?.code ? video.code.split('\n').length : 0;
+
+  useEffect(() => {
+    setPlaying(false);
+    setModalOpen(false);
+    setActiveQuestion(null);
+    setTime(video?.startSec ?? 0);
+    setDuration(video?.durationSec ?? 0);
+    clearedCheckpoints.current.clear();
+  }, [video?.videoUrl, video?.startSec, video?.durationSec]);
+
   const pct = duration > 0 ? (time / duration) * 100 : 0;
-  const activeLine = playing ? Math.floor(time / 3) % codeLineCount : undefined;
-  const caption = videoCaptions[Math.floor(time / 6) % videoCaptions.length];
+  const activeLine = playing && codeLines > 0 ? Math.floor(time / 3) % codeLines : undefined;
+  const caption = captions.length > 0 ? captions[Math.floor(time / 6) % captions.length] : undefined;
 
   const closeModal = useCallback(() => setModalOpen(false), []);
 
   const play = useCallback(() => {
-    if (videoRef.current) {
-      videoRef.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-    } else {
-      setPlaying(true);
-    }
-  }, []);
+    if (!video?.videoUrl || !videoRef.current) return;
+    videoRef.current
+      .play()
+      .then(() => setPlaying(true))
+      .catch(() => setPlaying(false));
+  }, [video?.videoUrl]);
 
   const pause = useCallback(() => {
     if (videoRef.current) {
@@ -62,6 +79,7 @@ export function VideoPlayer() {
 
   const seek = useCallback(
     (sec: number) => {
+      if (duration <= 0) return;
       const next = clamp(sec, 0, duration);
       if (videoRef.current) {
         videoRef.current.currentTime = next;
@@ -73,7 +91,7 @@ export function VideoPlayer() {
 
   const seekFromPointer = (clientX: number) => {
     const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    if (!rect || duration <= 0) return;
     seek(((clientX - rect.left) / rect.width) * duration);
   };
 
@@ -94,28 +112,31 @@ export function VideoPlayer() {
     clearedCheckpoints.current.add(sec);
   }, []);
 
-  // Timeupdate handler from video element
   const handleTimeUpdate = () => {
     if (!videoRef.current) return;
     const cur = videoRef.current.currentTime;
     setTime(cur);
 
-    // Check for checkpoints
     const hit = checkpoints.find(
       (c) => !clearedCheckpoints.current.has(c) && cur >= c && cur < c + 1.2
     );
     if (hit !== undefined) {
-      pause();
-      clear(hit);
-      const q = checkpointQuestions.find((item) => item.sec === hit);
-      setActiveQuestion(q);
-      setModalOpen(true);
+      const q = checkpointQuestions.find((item) => item.sec === hit) ?? null;
+      if (q) {
+        pause();
+        clear(hit);
+        setActiveQuestion(q);
+        setModalOpen(true);
+      }
     }
   };
 
   const handleLoadedMetadata = () => {
     if (videoRef.current?.duration && !isNaN(videoRef.current.duration)) {
       setDuration(videoRef.current.duration);
+      if (video?.startSec && video.startSec > 0 && video.startSec < videoRef.current.duration) {
+        videoRef.current.currentTime = video.startSec;
+      }
     }
   };
 
@@ -125,37 +146,41 @@ export function VideoPlayer() {
         <div className="bg-dots relative cursor-pointer p-6 md:p-8" onClick={toggle}>
           <div className="flex items-center gap-3 text-code-punct">
             <AtomIcon className="h-8 w-8 text-[#61dafb]" />
-            <span className="text-sm">React Fundamentals</span>
+            <span className="text-sm">{courseTitle}</span>
           </div>
           <h3 className="mt-4 text-2xl font-bold tracking-tight text-white md:text-3xl">
-            {videoLesson.title}
+            {video?.title || 'No video selected'}
           </h3>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-[1.35fr_1fr]">
-            <CodeBlock code={videoLesson.code} activeLine={activeLine} className="bg-white/[0.03]" />
+          <div className={`mt-6 grid gap-4 ${video?.code ? 'md:grid-cols-[1.35fr_1fr]' : ''}`}>
+            {video?.code && <CodeBlock code={video.code} activeLine={activeLine} className="bg-white/[0.03]" />}
             <div className="flex flex-col rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
               <span aria-hidden className="flex gap-1.5 px-1 pb-3">
                 <span className="h-2.5 w-2.5 rounded-full bg-danger" />
                 <span className="h-2.5 w-2.5 rounded-full bg-tip-500" />
                 <span className="h-2.5 w-2.5 rounded-full bg-success" />
               </span>
-              <div className="relative overflow-hidden rounded-lg bg-zinc-950 flex-1 flex items-center justify-center min-h-[220px]">
-                <video
-                  ref={videoRef}
-                  src={videoLesson.videoUrl}
-                  playsInline
-                  muted={muted}
-                  onTimeUpdate={handleTimeUpdate}
-                  onLoadedMetadata={handleLoadedMetadata}
-                  onEnded={() => setPlaying(false)}
-                  className="w-full h-full object-cover"
-                />
+              <div className="relative flex-1 overflow-hidden rounded-lg bg-zinc-950 flex items-center justify-center min-h-[220px]">
+                {video?.videoUrl ? (
+                  <video
+                    ref={videoRef}
+                    src={video.videoUrl}
+                    playsInline
+                    muted={muted}
+                    onTimeUpdate={handleTimeUpdate}
+                    onLoadedMetadata={handleLoadedMetadata}
+                    onEnded={() => setPlaying(false)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <p className="text-xs text-code-muted">No video source loaded</p>
+                )}
               </div>
             </div>
           </div>
 
           <AnimatePresence>
-            {captionsOn && playing && (
+            {captionsOn && playing && caption && (
               <motion.p
                 key={caption}
                 initial={{ opacity: 0, y: 4 }}
@@ -221,7 +246,7 @@ export function VideoPlayer() {
                 style={{ left: `${pct}%` }}
               />
             </div>
-            {videoMarkers.map((marker) => (
+            {markers.map((marker) => (
               <button
                 key={marker.sec}
                 type="button"
@@ -231,7 +256,7 @@ export function VideoPlayer() {
                 }}
                 aria-label={`Jump to ${marker.label}`}
                 className="group/marker absolute top-1/2 -translate-x-1/2 -translate-y-1/2 p-1.5"
-                style={{ left: `${(marker.sec / duration) * 100}%` }}
+                style={{ left: `${duration > 0 ? (marker.sec / duration) * 100 : 0}%` }}
               >
                 <span
                   className={`block h-2.5 w-2.5 rotate-45 rounded-[2px] transition-transform duration-150 group-hover/marker:scale-125 ${
@@ -285,7 +310,7 @@ export function VideoPlayer() {
 
       <CheckpointModal
         open={modalOpen}
-        timeLabel={formatTime(activeQuestion?.sec || time)}
+        timeLabel={formatTime(activeQuestion?.sec ?? time)}
         question={activeQuestion}
         onClose={closeModal}
         onContinue={() => {

@@ -3,12 +3,13 @@ import type { PuzzleQuestion } from '../types/learning';
 import { isAnswerCorrect } from '../utils/puzzle';
 
 export function usePuzzle(questions: PuzzleQuestion[], initialIndex = 0) {
-  const [index, setIndex] = useState(Math.min(Math.max(initialIndex, 0), questions.length - 1));
+  const maxIndex = Math.max(questions.length - 1, 0);
+  const [index, setIndex] = useState(Math.min(Math.max(initialIndex, 0), maxIndex));
   const [direction, setDirection] = useState(1);
   const [answers, setAnswers] = useState<Record<number, string>>({});
 
-  const current = questions[index];
-  const isLast = index === questions.length - 1;
+  const current: PuzzleQuestion | undefined = questions[index];
+  const isLast = questions.length === 0 || index === questions.length - 1;
 
   const goTo = (next: number) => {
     if (next < 0 || next >= questions.length) return;
@@ -16,7 +17,10 @@ export function usePuzzle(questions: PuzzleQuestion[], initialIndex = 0) {
     setIndex(next);
   };
 
-  const setAnswer = (value: string) => setAnswers((prev) => ({ ...prev, [current.id]: value }));
+  const setAnswer = (value: string) => {
+    if (!current) return;
+    setAnswers((prev) => ({ ...prev, [current.id]: value }));
+  };
   const isAnswered = (id: number) => Boolean(answers[id]?.trim());
   const score = questions.filter((q) => isAnswerCorrect(q, answers[q.id])).length;
 

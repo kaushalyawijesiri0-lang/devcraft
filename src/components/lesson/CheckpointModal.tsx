@@ -4,13 +4,12 @@ import { CircleCheckIcon, InfoIcon, XIcon } from 'lucide-react';
 import { CodeBlock } from '../code/CodeBlock';
 import { Button } from '../ui/Button';
 import { StreakFlame } from '../ui/StreakFlame';
-import { checkpoint } from '../../data/course';
 import type { CheckpointQuestion } from '../../types/learning';
 
 interface CheckpointModalProps {
   open: boolean;
   timeLabel: string;
-  question?: CheckpointQuestion;
+  question?: CheckpointQuestion | null;
   onClose: () => void;
   onContinue: () => void;
 }
@@ -21,8 +20,6 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
   const [value, setValue] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const activeQ = question || checkpoint;
 
   useEffect(() => {
     if (!open) return;
@@ -39,9 +36,11 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
     };
   }, [open, onClose]);
 
+  if (!question) return null;
+
   const check = () => {
     const clean = value.trim().toLowerCase();
-    const correct = activeQ.answers.some((a) => a.trim().toLowerCase() === clean);
+    const correct = question.answers.some((a) => a.trim().toLowerCase() === clean);
     setStatus(correct ? 'correct' : 'wrong');
   };
 
@@ -88,13 +87,13 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
             </div>
 
             <h2 id="checkpoint-title" className="mt-2 text-2xl font-bold tracking-tight">
-              {activeQ.prompt}
+              {question.prompt}
             </h2>
 
             <div className="mt-5">
               <CodeBlock
-                code={activeQ.code}
-                label={activeQ.label}
+                code={question.code}
+                label={question.label}
                 renderBlank={() => (
                   <input
                     ref={inputRef}
@@ -109,7 +108,7 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
                         else check();
                       }
                     }}
-                    placeholder="property"
+                    placeholder="answer"
                     className={`mx-1 inline-block h-7 w-28 rounded border bg-white/5 px-1.5 font-mono text-sm outline-none transition-colors duration-150 ${blankTone}`}
                   />
                 )}
@@ -119,14 +118,14 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
             {status === 'wrong' && (
               <p className="mt-3 flex items-center gap-2 text-sm text-danger" role="alert">
                 <InfoIcon className="h-4 w-4 shrink-0" />
-                {activeQ.explanation ? `Hint: ${activeQ.explanation}` : 'Not quite. Check your syntax and try again.'}
+                {question.explanation ? `Hint: ${question.explanation}` : 'Not quite. Check your syntax and try again.'}
               </p>
             )}
 
             {status === 'correct' && (
               <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-success" role="alert">
                 <CircleCheckIcon className="h-4 w-4 shrink-0 fill-success text-white" />
-                {activeQ.explanation || 'Spot on! Correct answer.'}
+                {question.explanation || 'Spot on! Correct answer.'}
               </p>
             )}
 

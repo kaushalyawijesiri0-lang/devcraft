@@ -4,6 +4,7 @@ import { CirclePlayIcon, NotebookTextIcon } from 'lucide-react';
 import { Panel } from '../ui/Panel';
 import { NotesPanel } from './NotesPanel';
 import { VideoPanel } from './VideoPanel';
+import type { NoteSection, VideoLessonData } from '../../types/learning';
 
 export type LessonTab = 'notes' | 'video';
 
@@ -15,9 +16,24 @@ const tabs: { id: LessonTab; label: string; icon: typeof NotebookTextIcon }[] = 
 interface LessonContentPanelProps {
   tab: LessonTab;
   onTabChange: (tab: LessonTab) => void;
+  courseTitle?: string;
+  sections?: NoteSection[];
+  keyTakeaway?: string;
+  video?: VideoLessonData | null;
+  learningOutcomes?: string[];
+  nextLesson?: { title: string; meta: string; to?: string } | null;
 }
 
-export function LessonContentPanel({ tab, onTabChange }: LessonContentPanelProps) {
+export function LessonContentPanel({
+  tab,
+  onTabChange,
+  courseTitle,
+  sections,
+  keyTakeaway,
+  video,
+  learningOutcomes,
+  nextLesson,
+}: LessonContentPanelProps) {
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       onTabChange(tab === 'notes' ? 'video' : 'notes');
@@ -71,7 +87,16 @@ export function LessonContentPanel({ tab, onTabChange }: LessonContentPanelProps
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
           >
-            {tab === 'notes' ? <NotesPanel /> : <VideoPanel />}
+            {tab === 'notes' ? (
+              <NotesPanel sections={sections} keyTakeaway={keyTakeaway} />
+            ) : (
+              <VideoPanel
+                courseTitle={courseTitle}
+                video={video}
+                learningOutcomes={learningOutcomes}
+                nextLesson={nextLesson}
+              />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>

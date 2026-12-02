@@ -9,16 +9,27 @@ import { StreakFlame } from '../../components/ui/StreakFlame';
 import { Reveal } from '../../components/ui/Reveal';
 import { ScoreSegments } from '../../components/result/ScoreSegments';
 import { AnswerReviewItem } from '../../components/result/AnswerReviewItem';
-import { puzzleQuestions, sampleAttemptAnswers } from '../../data/puzzle';
-import { course } from '../../data/course';
 import { isAnswerCorrect } from '../../utils/puzzle';
+import type { CourseInfo, PuzzleQuestion } from '../../types/learning';
 
-export function PuzzlePractice() {
-  const state = useLocation().state as { answers?: Record<number, string> } | null;
-  const answers = state?.answers ?? sampleAttemptAnswers;
-  const results = puzzleQuestions.map((q) => isAnswerCorrect(q, answers[q.id]));
+interface PuzzlePracticeProps {
+  course?: Partial<CourseInfo>;
+  questions?: PuzzleQuestion[];
+}
+
+export function PuzzlePractice({ course: propCourse, questions: propQuestions }: PuzzlePracticeProps) {
+  const state = useLocation().state as {
+    answers?: Record<number, string>;
+    questions?: PuzzleQuestion[];
+    course?: Partial<CourseInfo>;
+  } | null;
+
+  const questions = state?.questions ?? propQuestions ?? [];
+  const course = state?.course ?? propCourse;
+  const answers = state?.answers ?? {};
+  const results = questions.map((q) => isAnswerCorrect(q, answers[q.id]));
   const score = results.filter(Boolean).length;
-  const missedTopics = puzzleQuestions.filter((_, i) => !results[i]).map((q) => q.topic);
+  const missedTopics = questions.filter((_, i) => !results[i]).map((q) => q.topic);
 
   return (
     <div>
@@ -26,9 +37,9 @@ export function PuzzlePractice() {
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Panel className="p-6 md:p-8">
-          <p className="text-sm font-medium text-muted">{course.title}</p>
+          <p className="text-sm font-medium text-muted">{course?.title ?? 'Course'}</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight md:text-4xl">A little more practice</h1>
-          <p className="mt-2 text-muted">Get all {puzzleQuestions.length} answers correct to complete this lesson.</p>
+          <p className="mt-2 text-muted">Get all {questions.length} answers correct to complete this lesson.</p>
           {missedTopics.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-2" aria-label="Topics to review">
               {missedTopics.map((topic) => (
@@ -41,14 +52,16 @@ export function PuzzlePractice() {
           <div className="mt-6 flex items-end justify-between gap-6">
             <div>
               <p className="text-4xl font-bold tracking-tight">
-                <span className="text-danger">{score}</span> / {puzzleQuestions.length} correct
+                <span className="text-danger">{score}</span> / {questions.length} correct
               </p>
-              <p className="mt-1 text-muted">Attempt {course.attempt}</p>
+              <p className="mt-1 text-muted">Attempt {course?.attempt ?? 1}</p>
             </div>
           </div>
-          <div className="mt-4">
-            <ScoreSegments results={results} />
-          </div>
+          {results.length > 0 && (
+            <div className="mt-4">
+              <ScoreSegments results={results} />
+            </div>
+          )}
           <div className="mt-7 grid gap-3">
             <ButtonLink to="/theory-dojo/puzzle" size="lg">
               Try new questions
@@ -85,11 +98,15 @@ export function PuzzlePractice() {
         <Panel className="p-6 md:p-8">
           <h2 className="text-2xl font-bold tracking-tight">Review your answers</h2>
           <p className="mt-1 text-muted">See the correct answers and explanations to help you learn.</p>
-          <ul className="mt-6 space-y-3">
-            {puzzleQuestions.map((q, i) => (
-              <AnswerReviewItem key={q.id} question={q} number={i + 1} userAnswer={answers[q.id]} correct={results[i]} />
-            ))}
-          </ul>
+          {questions.length === 0 ? (
+            <p className="mt-6 text-sm text-muted">No answers to review yet.</p>
+          ) : (
+            <ul className="mt-6 space-y-3">
+              {questions.map((q, i) => (
+                <AnswerReviewItem key={q.id} question={q} number={i + 1} userAnswer={answers[q.id]} correct={results[i]} />
+              ))}
+            </ul>
+          )}
           <div className="mt-5 flex items-start gap-4 rounded-xl bg-primary-50 p-5">
             <LightbulbIcon className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
             <div>

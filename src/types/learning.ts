@@ -8,6 +8,17 @@ export interface NavItem {
 
 export type LessonStatus = 'completed' | 'current' | 'upcoming';
 
+export interface CourseInfo {
+  id?: string;
+  title: string;
+  lessonTitle: string;
+  lessonIndex: number;
+  totalLessons: number;
+  level: string;
+  streakDays: number;
+  attempt: number;
+}
+
 export interface CourseLesson {
   id: number;
   title: string;
@@ -36,6 +47,18 @@ export interface CheckpointQuestion {
   code: string;
   answers: string[];
   explanation?: string;
+}
+
+export interface VideoLessonData {
+  title: string;
+  durationSec: number;
+  startSec?: number;
+  caption?: string;
+  code?: string;
+  videoUrl: string;
+  markers?: VideoMarker[];
+  captions?: string[];
+  checkpoints?: CheckpointQuestion[];
 }
 
 export interface LessonResource {
@@ -72,4 +95,20 @@ export interface ProgressLesson {
   glyph: string;
   tone: GlyphTone;
   attempts: AttemptRecord[];
+}
+
+export interface WeekActivity {
+  day: string;
+  active: boolean;
+}
+
+export interface ProgressStats {
+  lessonsCompleted: number;
+  streakDays: number;
+  week: WeekActivity[];
+}
+
+export interface ProgressInsight {
+  lesson: string;
+  message: string;
 }

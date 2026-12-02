@@ -8,7 +8,7 @@ import { StreakFlame } from '../../components/ui/StreakFlame';
 import { CountUp } from '../../components/ui/CountUp';
 import { Reveal } from '../../components/ui/Reveal';
 import { ProgressRow } from '../../components/progress/ProgressRow';
-import { progressInsight, progressLessons, progressStats } from '../../data/progress';
+import type { ProgressInsight, ProgressLesson, ProgressStats } from '../../types/learning';
 
 type Filter = 'all' | 'completed' | 'practice';
 
@@ -18,12 +18,24 @@ const filters: { id: Filter; label: string }[] = [
   { id: 'practice', label: 'Needs practice' },
 ];
 
-export function MyProgress() {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [openId, setOpenId] = useState<string | null>(progressLessons[0].id);
+interface MyProgressProps {
+  stats?: ProgressStats;
+  insight?: ProgressInsight | null;
+  lessons?: ProgressLesson[];
+}
 
-  const visible = progressLessons.filter((lesson) => {
-    const passed = lesson.attempts[0].score === lesson.attempts[0].total;
+export function MyProgress({
+  stats = { lessonsCompleted: 0, streakDays: 0, week: [] },
+  insight = null,
+  lessons = [],
+}: MyProgressProps) {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [openId, setOpenId] = useState<string | null>(lessons[0]?.id ?? null);
+
+  const visible = lessons.filter((lesson) => {
+    const latest = lesson.attempts[0];
+    if (!latest) return filter === 'all';
+    const passed = latest.score === latest.total;
     if (filter === 'completed') return passed;
     if (filter === 'practice') return !passed;
     return true;
@@ -47,7 +59,7 @@ export function MyProgress() {
           </span>
           <div>
             <p className="text-4xl font-bold tracking-tight">
-              <CountUp value={progressStats.lessonsCompleted} />
+              <CountUp value={stats.lessonsCompleted} />
             </p>
             <p className="text-muted">lessons completed</p>
           </div>
@@ -55,32 +67,36 @@ export function MyProgress() {
         <Panel className="flex items-center gap-5 p-6">
           <StreakFlame className="h-14 w-14 shrink-0" />
           <div className="flex-1">
-            <p className="text-2xl font-bold tracking-tight">{progressStats.streakDays}-day streak</p>
+            <p className="text-2xl font-bold tracking-tight">{stats.streakDays}-day streak</p>
             <p className="text-muted">Keep learning. You're on a roll!</p>
-            <ol className="mt-3 flex gap-1.5" aria-label="This week's activity">
-              {progressStats.week.map((d, i) => (
-                <li key={i} className="flex flex-col items-center gap-1">
-                  <motion.span
-                    initial={{ scale: 0.6, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ duration: 0.2, delay: 0.1 + i * 0.04 }}
-                    className={`block h-2.5 w-7 rounded-full ${d.active ? 'bg-flame' : 'bg-subtle'}`}
-                    aria-label={d.active ? 'Active' : 'Inactive'}
-                  />
-                  <span className="text-[10px] font-medium text-muted">{d.day}</span>
-                </li>
-              ))}
-            </ol>
+            {stats.week.length > 0 && (
+              <ol className="mt-3 flex gap-1.5" aria-label="This week's activity">
+                {stats.week.map((d, i) => (
+                  <li key={i} className="flex flex-col items-center gap-1">
+                    <motion.span
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: 0.2, delay: 0.1 + i * 0.04 }}
+                      className={`block h-2.5 w-7 rounded-full ${d.active ? 'bg-flame' : 'bg-subtle'}`}
+                      aria-label={d.active ? 'Active' : 'Inactive'}
+                    />
+                    <span className="text-[10px] font-medium text-muted">{d.day}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
         </Panel>
       </div>
 
-      <div className="mt-5 flex items-center gap-4 rounded-2xl border border-primary-100 bg-primary-50 px-5 py-4">
-        <SparklesIcon className="h-6 w-6 shrink-0 text-primary" />
-        <p className="text-ink">
-          <span className="font-semibold">{progressInsight.lesson}:</span> {progressInsight.message}
-        </p>
-      </div>
+      {insight && (
+        <div className="mt-5 flex items-center gap-4 rounded-2xl border border-primary-100 bg-primary-50 px-5 py-4">
+          <SparklesIcon className="h-6 w-6 shrink-0 text-primary" />
+          <p className="text-ink">
+            <span className="font-semibold">{insight.lesson}:</span> {insight.message}
+          </p>
+        </div>
+      )}
 
       <div role="tablist" aria-label="Filter lessons" className="mt-8 flex flex-wrap gap-2">
         {filters.map((f) => {
