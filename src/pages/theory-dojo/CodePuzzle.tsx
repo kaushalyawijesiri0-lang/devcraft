@@ -11,30 +11,17 @@ import { CodeBlock } from '../../components/code/CodeBlock';
 import { QuestionStepper } from '../../components/puzzle/QuestionStepper';
 import { HintPanel } from '../../components/puzzle/HintPanel';
 import { usePuzzle } from '../../hooks/usePuzzle';
-import { useScreenInit } from '../../useScreenInit.js';
 import { puzzleQuestions } from '../../data/puzzle';
 import { course } from '../../data/course';
 
 export function CodePuzzle() {
   const navigate = useNavigate();
-  const screenInit = useScreenInit() as { questionIndex?: number };
-  const puzzle = usePuzzle(puzzleQuestions, screenInit.questionIndex ?? 0);
+  const puzzle = usePuzzle(puzzleQuestions, 0);
   const { current, index, direction, isLast, answers } = puzzle;
   const value = answers[current.id] ?? '';
   const total = puzzleQuestions.length;
 
-  const submit = async () => {
-    // Optionally persist submission to backend API
-    try {
-      fetch(`http://localhost:5001/api/puzzles/${current.id}/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answer: value, userEmail: 'kaushalya@devcraft.io' }),
-      }).catch(() => {});
-    } catch {
-      // ignore
-    }
-
+  const submit = () => {
     const target = puzzle.score === total ? '/theory-dojo/result/complete' : '/theory-dojo/result/practice';
     navigate(target, { state: { answers } });
   };

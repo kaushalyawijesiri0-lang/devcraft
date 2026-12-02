@@ -6,12 +6,10 @@ import { CourseSidebar } from '../../components/lesson/CourseSidebar';
 import { LessonContentPanel, LessonTab } from '../../components/lesson/LessonContentPanel';
 import { ButtonLink } from '../../components/ui/ButtonLink';
 import { MentorHelpButton } from '../../components/ui/MentorHelpButton';
-import { useScreenInit } from '../../useScreenInit.js';
 
 export function Lesson() {
-  const screenInit = useScreenInit() as { tab?: string };
   const [params, setParams] = useSearchParams();
-  const tab: LessonTab = (params.get('tab') ?? screenInit.tab) === 'video' ? 'video' : 'notes';
+  const tab: LessonTab = params.get('tab') === 'video' ? 'video' : 'notes';
 
   return (
     <div>

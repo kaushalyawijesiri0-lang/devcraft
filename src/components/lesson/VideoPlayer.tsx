@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState, useEffect } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AtomIcon,
@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { CodeBlock } from '../code/CodeBlock';
 import { CheckpointModal } from './CheckpointModal';
-import { useScreenInit } from '../../useScreenInit.js';
 import { formatTime, clamp } from '../../utils/math';
 import { videoCaptions, videoLesson, videoMarkers, checkpointQuestions } from '../../data/course';
 import type { CheckpointQuestion } from '../../types/learning';
@@ -21,8 +20,7 @@ const codeLineCount = videoLesson.code.split('\n').length;
 const RATES = [1, 1.25, 1.5, 2];
 
 export function VideoPlayer() {
-  const screenInit = useScreenInit() as { checkpointOpen?: boolean };
-  const [modalOpen, setModalOpen] = useState(Boolean(screenInit.checkpointOpen));
+  const [modalOpen, setModalOpen] = useState(false);
   const [activeQuestion, setActiveQuestion] = useState<CheckpointQuestion | undefined>(undefined);
   const [muted, setMuted] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(true);
@@ -142,7 +140,6 @@ export function VideoPlayer() {
                 <span className="h-2.5 w-2.5 rounded-full bg-success" />
               </span>
               <div className="relative overflow-hidden rounded-lg bg-zinc-950 flex-1 flex items-center justify-center min-h-[220px]">
-                {/* Real HTML5 Video element */}
                 <video
                   ref={videoRef}
                   src={videoLesson.videoUrl}
@@ -153,15 +150,6 @@ export function VideoPlayer() {
                   onEnded={() => setPlaying(false)}
                   className="w-full h-full object-cover"
                 />
-
-                {/* Overlaid preview badge when paused */}
-                {!playing && (
-                  <div className="absolute inset-0 bg-code/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
-                    <AtomIcon className="mx-auto h-8 w-8 text-[#61dafb]" />
-                    <p className="mt-3 text-lg font-bold text-white">{videoLesson.title}</p>
-                    <span className="mt-2 text-xs font-semibold text-primary-400">Click to play with interactive checkpoints</span>
-                  </div>
-                )}
               </div>
             </div>
           </div>

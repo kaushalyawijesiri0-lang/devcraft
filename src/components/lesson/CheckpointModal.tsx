@@ -20,7 +20,6 @@ type Status = 'idle' | 'wrong' | 'correct';
 export function CheckpointModal({ open, timeLabel, question, onClose, onContinue }: CheckpointModalProps) {
   const [value, setValue] = useState('');
   const [status, setStatus] = useState<Status>('idle');
-  const [tries, setTries] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const activeQ = question || checkpoint;
@@ -29,7 +28,6 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
     if (!open) return;
     setValue('');
     setStatus('idle');
-    setTries(0);
     const t = window.setTimeout(() => inputRef.current?.focus(), 60);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -45,7 +43,6 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
     const clean = value.trim().toLowerCase();
     const correct = activeQ.answers.some((a) => a.trim().toLowerCase() === clean);
     setStatus(correct ? 'correct' : 'wrong');
-    setTries((n) => n + 1);
   };
 
   const blankTone =
