@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpenIcon, SparklesIcon } from 'lucide-react';
-import { BackLink } from '../../components/ui/BackLink';
-import { Panel } from '../../components/ui/Panel';
-import { Button } from '../../components/ui/Button';
-import { MentorHelpButton } from '../../components/ui/MentorHelpButton';
-import { StreakFlame } from '../../components/ui/StreakFlame';
-import { CountUp } from '../../components/ui/CountUp';
-import { Reveal } from '../../components/ui/Reveal';
-import { ProgressRow } from '../../components/progress/ProgressRow';
-import { fetchUserProgress } from '../../services/theoryDojoApi';
-import type { ProgressInsight, ProgressLesson, ProgressStats } from '../../types/learning';
+import { BackLink } from '../../../components/ui/BackLink';
+import { Panel } from '../../../components/ui/Panel';
+import { Button } from '../../../components/ui/Button';
+import { MentorHelpButton } from '../../../components/ui/MentorHelpButton';
+import { StreakFlame } from '../../../components/ui/StreakFlame';
+import { CountUp } from '../../../components/ui/CountUp';
+import { Reveal } from '../../../components/ui/Reveal';
+import { ProgressRow } from '../components/progress/ProgressRow';
+import { fetchUserProgress } from '../services/theoryDojoApi';
+import type { ProgressInsight, ProgressLesson, ProgressStats } from '../types/learning';
 
 type Filter = 'all' | 'completed' | 'practice';
 

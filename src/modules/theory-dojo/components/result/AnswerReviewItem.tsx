@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDownIcon, CircleCheckIcon, CircleXIcon } from 'lucide-react';
-import { RichText } from '../ui/RichText';
+import { RichText } from '../../../../components/ui/RichText';
 import type { PuzzleQuestion } from '../../types/learning';
 
 interface AnswerReviewItemProps {

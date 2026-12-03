@@ -9,8 +9,10 @@
 ## 2. Frontend Architecture
 
 ```
-src/
-├── pages/theory-dojo/
+src/modules/theory-dojo/
+├── TheoryDojoRoutes.tsx      # Nested module routes wrapped in ModuleErrorBoundary
+├── index.ts                  # Public barrel exports
+├── pages/
 │   ├── Lesson.tsx            # Lesson view (header, sidebar, notes/video tabs, actions)
 │   ├── CodePuzzle.tsx        # Multi-question puzzle runner & submission
 │   ├── PuzzleComplete.tsx    # Passed (100%) summary + expandable answer review
@@ -29,8 +31,10 @@ src/
 │   └── theoryDojoApi.ts      # Dedicated REST client & response mappers
 ├── types/
 │   └── learning.ts           # TypeScript interfaces for lessons, video, puzzles, progress
-└── modules/theory-dojo/
-    └── index.ts              # Module barrel exports
+└── utils/
+    ├── highlightCode.ts
+    ├── math.ts
+    └── puzzle.ts
 ```
 
 ---

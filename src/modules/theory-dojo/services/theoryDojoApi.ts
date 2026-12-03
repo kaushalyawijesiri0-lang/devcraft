@@ -1,4 +1,4 @@
-import { getStoredUser } from '../utils/auth';
+import { getStoredUser } from '../../../utils/auth';
 import type {
   CourseLesson,
   LessonResource,

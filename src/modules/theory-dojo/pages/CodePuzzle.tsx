@@ -3,23 +3,23 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRightIcon, CircleCheckIcon } from 'lucide-react';
 import { toast } from 'sonner';
-import { BackLink } from '../../components/ui/BackLink';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
-import { Panel } from '../../components/ui/Panel';
-import { Button } from '../../components/ui/Button';
-import { MentorHelpButton } from '../../components/ui/MentorHelpButton';
-import { CodeBlock } from '../../components/code/CodeBlock';
-import { QuestionStepper } from '../../components/puzzle/QuestionStepper';
-import { HintPanel } from '../../components/puzzle/HintPanel';
-import { usePuzzle } from '../../hooks/usePuzzle';
+import { BackLink } from '../../../components/ui/BackLink';
+import { Breadcrumbs } from '../../../components/ui/Breadcrumbs';
+import { Panel } from '../../../components/ui/Panel';
+import { Button } from '../../../components/ui/Button';
+import { MentorHelpButton } from '../../../components/ui/MentorHelpButton';
+import { CodeBlock } from '../components/code/CodeBlock';
+import { QuestionStepper } from '../components/puzzle/QuestionStepper';
+import { HintPanel } from '../components/puzzle/HintPanel';
+import { usePuzzle } from '../hooks/usePuzzle';
 import {
   fetchCourse,
   fetchLessonDetail,
   fetchPuzzlesByLesson,
   fetchUserProgress,
   submitPuzzleBatch,
-} from '../../services/theoryDojoApi';
-import type { CourseInfo, PuzzleQuestion } from '../../types/learning';
+} from '../services/theoryDojoApi';
+import type { CourseInfo, PuzzleQuestion } from '../types/learning';
 
 export function CodePuzzle() {
   const navigate = useNavigate();

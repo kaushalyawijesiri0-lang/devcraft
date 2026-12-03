@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CircleCheckIcon, InfoIcon, XIcon } from 'lucide-react';
 import { CodeBlock } from '../code/CodeBlock';
-import { Button } from '../ui/Button';
-import { StreakFlame } from '../ui/StreakFlame';
+import { Button } from '../../../../components/ui/Button';
+import { StreakFlame } from '../../../../components/ui/StreakFlame';
 import type { CheckpointQuestion } from '../../types/learning';
 
 interface CheckpointModalProps {

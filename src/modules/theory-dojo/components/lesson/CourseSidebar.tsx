@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CircleCheckIcon, ExternalLinkIcon, FileCodeIcon, FileTextIcon } from 'lucide-react';
-import { Panel } from '../ui/Panel';
-import { ProgressBar } from '../ui/ProgressBar';
+import { Panel } from '../../../../components/ui/Panel';
+import { ProgressBar } from '../../../../components/ui/ProgressBar';
 import type { CourseLesson, LessonResource } from '../../types/learning';
 
 const DEFAULT_LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;

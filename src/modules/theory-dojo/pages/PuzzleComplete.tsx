@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeftIcon, ArrowRightIcon, CircleCheckIcon, FileTextIcon } from 'lucide-react';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
-import { Panel } from '../../components/ui/Panel';
-import { Button } from '../../components/ui/Button';
-import { ButtonLink } from '../../components/ui/ButtonLink';
-import { MentorHelpButton } from '../../components/ui/MentorHelpButton';
-import { StreakFlame } from '../../components/ui/StreakFlame';
-import { ProgressBar } from '../../components/ui/ProgressBar';
-import { AnswerReviewItem } from '../../components/result/AnswerReviewItem';
-import type { CourseInfo, PuzzleSubmitResult } from '../../types/learning';
+import { Breadcrumbs } from '../../../components/ui/Breadcrumbs';
+import { Panel } from '../../../components/ui/Panel';
+import { Button } from '../../../components/ui/Button';
+import { ButtonLink } from '../../../components/ui/ButtonLink';
+import { MentorHelpButton } from '../../../components/ui/MentorHelpButton';
+import { StreakFlame } from '../../../components/ui/StreakFlame';
+import { ProgressBar } from '../../../components/ui/ProgressBar';
+import { AnswerReviewItem } from '../components/result/AnswerReviewItem';
+import type { CourseInfo, PuzzleSubmitResult } from '../types/learning';
 
 export function PuzzleComplete() {
   const reduce = useReducedMotion();

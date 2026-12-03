@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRightIcon } from 'lucide-react';
 import { toast } from 'sonner';
-import { LessonHeader } from '../../components/lesson/LessonHeader';
-import { CourseSidebar } from '../../components/lesson/CourseSidebar';
-import { LessonContentPanel, LessonTab } from '../../components/lesson/LessonContentPanel';
-import { ButtonLink } from '../../components/ui/ButtonLink';
-import { Button } from '../../components/ui/Button';
-import { MentorHelpButton } from '../../components/ui/MentorHelpButton';
-import { Panel } from '../../components/ui/Panel';
+import { LessonHeader } from '../components/lesson/LessonHeader';
+import { CourseSidebar } from '../components/lesson/CourseSidebar';
+import { LessonContentPanel, LessonTab } from '../components/lesson/LessonContentPanel';
+import { ButtonLink } from '../../../components/ui/ButtonLink';
+import { Button } from '../../../components/ui/Button';
+import { MentorHelpButton } from '../../../components/ui/MentorHelpButton';
+import { Panel } from '../../../components/ui/Panel';
 import {
   fetchCourse,
   fetchLessonDetail,
@@ -22,8 +22,8 @@ import {
   type ApiCourse,
   type ApiLessonDetail,
   type ApiProgressPayload,
-} from '../../services/theoryDojoApi';
-import type { CourseInfo, LessonResource } from '../../types/learning';
+} from '../services/theoryDojoApi';
+import type { CourseInfo, LessonResource } from '../types/learning';
 
 export function Lesson() {
   const navigate = useNavigate();
@@ -57,8 +57,8 @@ export function Lesson() {
         Number.isInteger(requestedId) && lessonsRes.some((l) => l.lessonId === requestedId)
           ? requestedId
           : progressRes?.currentLessonId && lessonsRes.some((l) => l.lessonId === progressRes.currentLessonId)
-          ? progressRes.currentLessonId
-          : lessonsRes[0]?.lessonId;
+            ? progressRes.currentLessonId
+            : lessonsRes[0]?.lessonId;
 
       if (targetId) {
         const detail = await fetchLessonDetail(targetId);

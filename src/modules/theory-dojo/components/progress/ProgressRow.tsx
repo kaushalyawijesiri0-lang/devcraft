@@ -1,8 +1,8 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRightIcon } from 'lucide-react';
-import { Button } from '../ui/Button';
-import { ButtonLink } from '../ui/ButtonLink';
+import { Button } from '../../../../components/ui/Button';
+import { ButtonLink } from '../../../../components/ui/ButtonLink';
 import { ScorePill } from './ScorePill';
 import { StatusLabel } from './StatusLabel';
 import type { GlyphTone, ProgressLesson } from '../../types/learning';

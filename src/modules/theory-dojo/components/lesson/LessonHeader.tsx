@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRightIcon } from 'lucide-react';
-import { BackLink } from '../ui/BackLink';
-import { StreakFlame } from '../ui/StreakFlame';
+import { BackLink } from '../../../../components/ui/BackLink';
+import { StreakFlame } from '../../../../components/ui/StreakFlame';
 import type { CourseInfo } from '../../types/learning';
 
 interface LessonHeaderProps {

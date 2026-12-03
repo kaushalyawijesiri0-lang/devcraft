@@ -1,7 +1,7 @@
 import React from 'react';
 import { LightbulbIcon } from 'lucide-react';
 import { CodeBlock } from '../code/CodeBlock';
-import { Reveal } from '../ui/Reveal';
+import { Reveal } from '../../../../components/ui/Reveal';
 import type { NoteSection } from '../../types/learning';
 
 interface NotesPanelProps {

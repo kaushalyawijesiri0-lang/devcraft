@@ -1,5 +1,6 @@
-export { Lesson } from '../../pages/theory-dojo/Lesson';
-export { CodePuzzle } from '../../pages/theory-dojo/CodePuzzle';
-export { PuzzleComplete } from '../../pages/theory-dojo/PuzzleComplete';
-export { PuzzlePractice } from '../../pages/theory-dojo/PuzzlePractice';
-export { MyProgress } from '../../pages/theory-dojo/MyProgress';
+export { TheoryDojoRoutes } from './TheoryDojoRoutes';
+export { Lesson } from './pages/Lesson';
+export { CodePuzzle } from './pages/CodePuzzle';
+export { PuzzleComplete } from './pages/PuzzleComplete';
+export { PuzzlePractice } from './pages/PuzzlePractice';
+export { MyProgress } from './pages/MyProgress';

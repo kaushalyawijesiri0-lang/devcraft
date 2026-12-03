@@ -1,15 +1,15 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { LightbulbIcon, UserRoundIcon } from 'lucide-react';
-import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
-import { Panel } from '../../components/ui/Panel';
-import { ButtonLink } from '../../components/ui/ButtonLink';
-import { MentorHelpButton } from '../../components/ui/MentorHelpButton';
-import { StreakFlame } from '../../components/ui/StreakFlame';
-import { Reveal } from '../../components/ui/Reveal';
-import { ScoreSegments } from '../../components/result/ScoreSegments';
-import { AnswerReviewItem } from '../../components/result/AnswerReviewItem';
-import type { CourseInfo, PuzzleSubmitResult } from '../../types/learning';
+import { Breadcrumbs } from '../../../components/ui/Breadcrumbs';
+import { Panel } from '../../../components/ui/Panel';
+import { ButtonLink } from '../../../components/ui/ButtonLink';
+import { MentorHelpButton } from '../../../components/ui/MentorHelpButton';
+import { StreakFlame } from '../../../components/ui/StreakFlame';
+import { Reveal } from '../../../components/ui/Reveal';
+import { ScoreSegments } from '../components/result/ScoreSegments';
+import { AnswerReviewItem } from '../components/result/AnswerReviewItem';
+import type { CourseInfo, PuzzleSubmitResult } from '../types/learning';
 
 export function PuzzlePractice() {
   const state = useLocation().state as {

@@ -1,7 +1,7 @@
 import React, { KeyboardEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CirclePlayIcon, NotebookTextIcon } from 'lucide-react';
-import { Panel } from '../ui/Panel';
+import { Panel } from '../../../../components/ui/Panel';
 import { NotesPanel } from './NotesPanel';
 import { VideoPanel } from './VideoPanel';
 import type { NoteSection, VideoLessonData } from '../../types/learning';
