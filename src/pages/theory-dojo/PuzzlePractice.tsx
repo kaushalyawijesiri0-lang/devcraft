@@ -9,37 +9,34 @@ import { StreakFlame } from '../../components/ui/StreakFlame';
 import { Reveal } from '../../components/ui/Reveal';
 import { ScoreSegments } from '../../components/result/ScoreSegments';
 import { AnswerReviewItem } from '../../components/result/AnswerReviewItem';
-import { isAnswerCorrect } from '../../utils/puzzle';
-import type { CourseInfo, PuzzleQuestion } from '../../types/learning';
+import type { CourseInfo, PuzzleSubmitResult } from '../../types/learning';
 
-interface PuzzlePracticeProps {
-  course?: Partial<CourseInfo>;
-  questions?: PuzzleQuestion[];
-}
-
-export function PuzzlePractice({ course: propCourse, questions: propQuestions }: PuzzlePracticeProps) {
+export function PuzzlePractice() {
   const state = useLocation().state as {
-    answers?: Record<number, string>;
-    questions?: PuzzleQuestion[];
+    result?: PuzzleSubmitResult;
+    lessonId?: number;
     course?: Partial<CourseInfo>;
   } | null;
 
-  const questions = state?.questions ?? propQuestions ?? [];
-  const course = state?.course ?? propCourse;
-  const answers = state?.answers ?? {};
-  const results = questions.map((q) => isAnswerCorrect(q, answers[q.id]));
-  const score = results.filter(Boolean).length;
-  const missedTopics = questions.filter((_, i) => !results[i]).map((q) => q.topic);
+  const result = state?.result;
+  const course = state?.course;
+  const lessonId = state?.lessonId ?? course?.lessonIndex ?? 1;
+
+  const reviewItems = result?.results ?? [];
+  const results = reviewItems.map((r) => r.isCorrect);
+  const score = result?.score ?? 0;
+  const total = result?.total ?? reviewItems.length;
+  const missedTopics = result?.missedTopics ?? [];
 
   return (
     <div>
-      <Breadcrumbs items={[{ label: 'Theory Dojo', to: '/theory-dojo' }, { label: 'Puzzle result' }]} />
+      <Breadcrumbs items={[{ label: 'Theory Dojo', to: `/theory-dojo?lesson=${lessonId}` }, { label: 'Puzzle result' }]} />
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Panel className="p-6 md:p-8">
-          <p className="text-sm font-medium text-muted">{course?.title ?? 'Course'}</p>
+          <p className="text-sm font-medium text-muted">{course?.title ?? 'Theory Dojo'}</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight md:text-4xl">A little more practice</h1>
-          <p className="mt-2 text-muted">Get all {questions.length} answers correct to complete this lesson.</p>
+          <p className="mt-2 text-muted">Get all {total} answers correct to complete this lesson.</p>
           {missedTopics.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-2" aria-label="Topics to review">
               {missedTopics.map((topic) => (
@@ -52,9 +49,9 @@ export function PuzzlePractice({ course: propCourse, questions: propQuestions }:
           <div className="mt-6 flex items-end justify-between gap-6">
             <div>
               <p className="text-4xl font-bold tracking-tight">
-                <span className="text-danger">{score}</span> / {questions.length} correct
+                <span className="text-danger">{score}</span> / {total} correct
               </p>
-              <p className="mt-1 text-muted">Attempt {course?.attempt ?? 1}</p>
+              <p className="mt-1 text-muted">Attempt {result?.attempt ?? course?.attempt ?? 1}</p>
             </div>
           </div>
           {results.length > 0 && (
@@ -63,10 +60,10 @@ export function PuzzlePractice({ course: propCourse, questions: propQuestions }:
             </div>
           )}
           <div className="mt-7 grid gap-3">
-            <ButtonLink to="/theory-dojo/puzzle" size="lg">
+            <ButtonLink to={`/theory-dojo/puzzle?lesson=${lessonId}`} size="lg">
               Try new questions
             </ButtonLink>
-            <ButtonLink to="/theory-dojo" variant="secondary" size="lg">
+            <ButtonLink to={`/theory-dojo?lesson=${lessonId}`} variant="secondary" size="lg">
               Back to lesson
             </ButtonLink>
           </div>
@@ -98,12 +95,20 @@ export function PuzzlePractice({ course: propCourse, questions: propQuestions }:
         <Panel className="p-6 md:p-8">
           <h2 className="text-2xl font-bold tracking-tight">Review your answers</h2>
           <p className="mt-1 text-muted">See the correct answers and explanations to help you learn.</p>
-          {questions.length === 0 ? (
+          {reviewItems.length === 0 ? (
             <p className="mt-6 text-sm text-muted">No answers to review yet.</p>
           ) : (
             <ul className="mt-6 space-y-3">
-              {questions.map((q, i) => (
-                <AnswerReviewItem key={q.id} question={q} number={i + 1} userAnswer={answers[q.id]} correct={results[i]} />
+              {reviewItems.map((item, i) => (
+                <AnswerReviewItem
+                  key={item.puzzleId}
+                  topic={item.topic}
+                  number={i + 1}
+                  userAnswer={item.userAnswer}
+                  correctAnswer={item.correctAnswer}
+                  explanation={item.explanation}
+                  correct={item.isCorrect}
+                />
               ))}
             </ul>
           )}

@@ -1,7 +1,8 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRightIcon, CircleCheckIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { BackLink } from '../../components/ui/BackLink';
 import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { Panel } from '../../components/ui/Panel';
@@ -11,48 +12,147 @@ import { CodeBlock } from '../../components/code/CodeBlock';
 import { QuestionStepper } from '../../components/puzzle/QuestionStepper';
 import { HintPanel } from '../../components/puzzle/HintPanel';
 import { usePuzzle } from '../../hooks/usePuzzle';
+import {
+  fetchCourse,
+  fetchLessonDetail,
+  fetchPuzzlesByLesson,
+  fetchUserProgress,
+  submitPuzzleBatch,
+} from '../../services/theoryDojoApi';
 import type { CourseInfo, PuzzleQuestion } from '../../types/learning';
 
-interface CodePuzzleProps {
-  course?: Partial<CourseInfo>;
-  questions?: PuzzleQuestion[];
-}
-
-export function CodePuzzle({ course, questions = [] }: CodePuzzleProps) {
+export function CodePuzzle() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const paramLesson = params.get('lesson');
+
+  const [lessonId, setLessonId] = useState<number>(1);
+  const [courseInfo, setCourseInfo] = useState<Partial<CourseInfo> | undefined>(undefined);
+  const [questions, setQuestions] = useState<PuzzleQuestion[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadPuzzleData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [courseRes, progressRes] = await Promise.all([
+        fetchCourse('react-fundamentals'),
+        fetchUserProgress('react-fundamentals').catch(() => null),
+      ]);
+
+      const parsed = paramLesson ? parseInt(paramLesson, 10) : NaN;
+      const targetLessonId =
+        Number.isInteger(parsed) && parsed > 0
+          ? parsed
+          : progressRes?.currentLessonId || 1;
+
+      const [lessonRes, puzzlesRes] = await Promise.all([
+        fetchLessonDetail(targetLessonId),
+        fetchPuzzlesByLesson(targetLessonId, 'react-fundamentals'),
+      ]);
+
+      const existingLessonProgress = progressRes?.lessons?.find((l) => Number(l.id) === targetLessonId);
+      const nextAttempt = (existingLessonProgress?.attempts?.length ?? 0) + 1;
+
+      setLessonId(targetLessonId);
+      setQuestions(puzzlesRes);
+      setCourseInfo({
+        id: courseRes.courseId,
+        title: courseRes.title,
+        lessonTitle: lessonRes.title,
+        lessonIndex: lessonRes.order,
+        totalLessons: courseRes.totalLessons,
+        level: lessonRes.level,
+        streakDays: progressRes?.stats?.streakDays ?? 0,
+        attempt: nextAttempt,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load code puzzles.');
+    } finally {
+      setLoading(false);
+    }
+  }, [paramLesson]);
+
+  useEffect(() => {
+    loadPuzzleData();
+  }, [loadPuzzleData]);
+
   const puzzle = usePuzzle(questions, 0);
   const { current, index, direction, isLast, answers } = puzzle;
   const total = questions.length;
   const value = current ? answers[current.id] ?? '' : '';
 
-  const submit = () => {
-    const target = total > 0 && puzzle.score === total ? '/theory-dojo/result/complete' : '/theory-dojo/result/practice';
-    navigate(target, { state: { answers, questions, course } });
+  const submit = async () => {
+    if (submitting || total === 0) return;
+    const hasAnswer = Object.values(answers).some((v) => v.trim().length > 0);
+    if (!hasAnswer) {
+      toast.error('Please enter at least one answer before submitting.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await submitPuzzleBatch(lessonId, answers, courseInfo?.id || 'react-fundamentals');
+      const target = result.passed ? '/theory-dojo/result/complete' : '/theory-dojo/result/practice';
+      navigate(target, {
+        state: {
+          result,
+          lessonId,
+          course: courseInfo,
+        },
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Submission failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const advance = () => (isLast ? submit() : puzzle.next());
 
+  if (loading) {
+    return (
+      <Panel className="p-8 text-center">
+        <p className="text-sm font-medium text-muted">Loading code puzzles...</p>
+      </Panel>
+    );
+  }
+
+  if (error) {
+    return (
+      <Panel className="mx-auto max-w-xl p-8 text-center">
+        <h2 className="text-xl font-bold text-ink">Unable to load puzzles</h2>
+        <p className="mt-2 text-sm text-muted">{error}</p>
+        <Button className="mt-5" onClick={loadPuzzleData}>
+          Retry
+        </Button>
+      </Panel>
+    );
+  }
+
   return (
     <div>
-      <BackLink to="/theory-dojo" label="Back to lesson" />
+      <BackLink to={`/theory-dojo?lesson=${lessonId}`} label="Back to lesson" />
       <div className="mt-5">
         <Breadcrumbs
           items={[
-            { label: 'Theory Dojo', to: '/theory-dojo' },
-            { label: course?.title ?? 'Course', to: '/theory-dojo/progress' },
-            { label: course?.lessonTitle ?? 'Lesson' },
+            { label: 'Theory Dojo', to: `/theory-dojo?lesson=${lessonId}` },
+            { label: courseInfo?.title ?? 'Course', to: '/theory-dojo/progress' },
+            { label: courseInfo?.lessonTitle ?? 'Lesson' },
           ]}
         />
       </div>
       <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-[40px] md:leading-tight">Code Puzzle</h1>
       <p className="mt-2 font-medium text-muted">
-        Attempt {course?.attempt ?? 1} · Question {total > 0 ? index + 1 : 0} of {total}
+        Attempt {courseInfo?.attempt ?? 1} · Question {total > 0 ? index + 1 : 0} of {total}
       </p>
       <p className="mt-3 text-muted">Answer all questions correctly to complete this lesson.</p>
 
       {total === 0 || !current ? (
         <Panel className="mt-6 p-6 md:p-7">
-          <p className="text-sm text-muted">No puzzle questions available.</p>
+          <p className="text-sm text-muted">No puzzle questions available for this lesson yet.</p>
         </Panel>
       ) : (
         <>
@@ -129,11 +229,11 @@ export function CodePuzzle({ course, questions = [] }: CodePuzzleProps) {
                     </motion.span>
                   )}
                 </AnimatePresence>
-                <Button variant="secondary" onClick={puzzle.previous} disabled={index === 0}>
+                <Button variant="secondary" onClick={puzzle.previous} disabled={index === 0 || submitting}>
                   Previous
                 </Button>
-                <Button onClick={advance}>
-                  {isLast ? 'Submit answers' : 'Next question'}
+                <Button onClick={advance} disabled={submitting}>
+                  {submitting ? 'Submitting...' : isLast ? 'Submit answers' : 'Next question'}
                   <ArrowRightIcon className="h-4 w-4 transition-transform duration-150 ease-snappy group-hover:translate-x-0.5" />
                 </Button>
               </div>

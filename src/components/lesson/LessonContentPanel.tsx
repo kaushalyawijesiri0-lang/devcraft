@@ -22,6 +22,7 @@ interface LessonContentPanelProps {
   video?: VideoLessonData | null;
   learningOutcomes?: string[];
   nextLesson?: { title: string; meta: string; to?: string } | null;
+  onVerifyCheckpoint?: (sec: number, answer: string) => Promise<{ isCorrect: boolean; explanation?: string }>;
 }
 
 export function LessonContentPanel({
@@ -33,6 +34,7 @@ export function LessonContentPanel({
   video,
   learningOutcomes,
   nextLesson,
+  onVerifyCheckpoint,
 }: LessonContentPanelProps) {
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -95,6 +97,7 @@ export function LessonContentPanel({
                 video={video}
                 learningOutcomes={learningOutcomes}
                 nextLesson={nextLesson}
+                onVerifyCheckpoint={onVerifyCheckpoint}
               />
             )}
           </motion.div>

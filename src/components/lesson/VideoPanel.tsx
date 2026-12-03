@@ -9,6 +9,7 @@ interface VideoPanelProps {
   video?: VideoLessonData | null;
   learningOutcomes?: string[];
   nextLesson?: { title: string; meta: string; to?: string } | null;
+  onVerifyCheckpoint?: (sec: number, answer: string) => Promise<{ isCorrect: boolean; explanation?: string }>;
 }
 
 export function VideoPanel({
@@ -16,10 +17,11 @@ export function VideoPanel({
   video,
   learningOutcomes = [],
   nextLesson,
+  onVerifyCheckpoint,
 }: VideoPanelProps) {
   return (
     <div>
-      <VideoPlayer courseTitle={courseTitle} video={video} />
+      <VideoPlayer courseTitle={courseTitle} video={video} onVerifyCheckpoint={onVerifyCheckpoint} />
       {video?.caption && <p className="mt-4 text-sm text-muted">{video.caption}</p>}
       <div className="mt-8 grid gap-8 md:grid-cols-[1.4fr_1fr]">
         <div>

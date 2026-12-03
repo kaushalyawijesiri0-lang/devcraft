@@ -10,21 +10,26 @@ interface CheckpointModalProps {
   open: boolean;
   timeLabel: string;
   question?: CheckpointQuestion | null;
+  onVerify?: (sec: number, answer: string) => Promise<{ isCorrect: boolean; explanation?: string }>;
   onClose: () => void;
   onContinue: () => void;
 }
 
 type Status = 'idle' | 'wrong' | 'correct';
 
-export function CheckpointModal({ open, timeLabel, question, onClose, onContinue }: CheckpointModalProps) {
+export function CheckpointModal({ open, timeLabel, question, onVerify, onClose, onContinue }: CheckpointModalProps) {
   const [value, setValue] = useState('');
   const [status, setStatus] = useState<Status>('idle');
+  const [feedback, setFeedback] = useState('');
+  const [checking, setChecking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
     setValue('');
     setStatus('idle');
+    setFeedback('');
+    setChecking(false);
     const t = window.setTimeout(() => inputRef.current?.focus(), 60);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -38,10 +43,28 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
 
   if (!question) return null;
 
-  const check = () => {
+  const check = async () => {
+    if (!value.trim() || checking) return;
+
+    if (onVerify) {
+      setChecking(true);
+      try {
+        const res = await onVerify(question.sec, value);
+        setStatus(res.isCorrect ? 'correct' : 'wrong');
+        setFeedback(res.explanation || '');
+      } catch {
+        setStatus('wrong');
+        setFeedback('Unable to verify answer. Please try again.');
+      } finally {
+        setChecking(false);
+      }
+      return;
+    }
+
     const clean = value.trim().toLowerCase();
-    const correct = question.answers.some((a) => a.trim().toLowerCase() === clean);
+    const correct = (question.answers || []).some((a) => a.trim().toLowerCase() === clean);
     setStatus(correct ? 'correct' : 'wrong');
+    setFeedback(question.explanation || '');
   };
 
   const blankTone =
@@ -118,14 +141,14 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
             {status === 'wrong' && (
               <p className="mt-3 flex items-center gap-2 text-sm text-danger" role="alert">
                 <InfoIcon className="h-4 w-4 shrink-0" />
-                {question.explanation ? `Hint: ${question.explanation}` : 'Not quite. Check your syntax and try again.'}
+                {feedback ? `Hint: ${feedback}` : 'Not quite. Check your syntax and try again.'}
               </p>
             )}
 
             {status === 'correct' && (
               <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-success" role="alert">
                 <CircleCheckIcon className="h-4 w-4 shrink-0 fill-success text-white" />
-                {question.explanation || 'Spot on! Correct answer.'}
+                {feedback || 'Spot on! Correct answer.'}
               </p>
             )}
 
@@ -137,7 +160,9 @@ export function CheckpointModal({ open, timeLabel, question, onClose, onContinue
                   <Button variant="secondary" onClick={onClose}>
                     Skip for now
                   </Button>
-                  <Button onClick={check}>Check answer</Button>
+                  <Button onClick={check} disabled={!value.trim() || checking}>
+                    {checking ? 'Checking...' : 'Check answer'}
+                  </Button>
                 </>
               )}
             </div>

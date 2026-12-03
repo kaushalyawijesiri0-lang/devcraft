@@ -19,9 +19,10 @@ const RATES = [1, 1.25, 1.5, 2];
 interface VideoPlayerProps {
   courseTitle?: string;
   video?: VideoLessonData | null;
+  onVerifyCheckpoint?: (sec: number, answer: string) => Promise<{ isCorrect: boolean; explanation?: string }>;
 }
 
-export function VideoPlayer({ courseTitle = 'Theory Dojo', video }: VideoPlayerProps) {
+export function VideoPlayer({ courseTitle = 'Theory Dojo', video, onVerifyCheckpoint }: VideoPlayerProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [activeQuestion, setActiveQuestion] = useState<CheckpointQuestion | null>(null);
   const [muted, setMuted] = useState(false);
@@ -312,6 +313,7 @@ export function VideoPlayer({ courseTitle = 'Theory Dojo', video }: VideoPlayerP
         open={modalOpen}
         timeLabel={formatTime(activeQuestion?.sec ?? time)}
         question={activeQuestion}
+        onVerify={onVerifyCheckpoint}
         onClose={closeModal}
         onContinue={() => {
           if (activeQuestion) clear(activeQuestion.sec);

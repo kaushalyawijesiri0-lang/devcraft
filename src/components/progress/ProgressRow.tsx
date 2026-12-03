@@ -86,7 +86,7 @@ export function ProgressRow({ lesson, open, onToggle }: ProgressRowProps) {
                   </div>
                   <div className="flex items-center gap-3">
                     <ScorePill score={a.score} total={a.total} />
-                    <ButtonLink to="/theory-dojo/puzzle" variant="ghost" size="sm">
+                    <ButtonLink to={`/theory-dojo/puzzle?lesson=${lesson.id}`} variant="ghost" size="sm">
                       Retry
                     </ButtonLink>
                   </div>

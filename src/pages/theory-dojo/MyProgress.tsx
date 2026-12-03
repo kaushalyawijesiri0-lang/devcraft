@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpenIcon, SparklesIcon } from 'lucide-react';
 import { BackLink } from '../../components/ui/BackLink';
 import { Panel } from '../../components/ui/Panel';
+import { Button } from '../../components/ui/Button';
 import { MentorHelpButton } from '../../components/ui/MentorHelpButton';
 import { StreakFlame } from '../../components/ui/StreakFlame';
 import { CountUp } from '../../components/ui/CountUp';
 import { Reveal } from '../../components/ui/Reveal';
 import { ProgressRow } from '../../components/progress/ProgressRow';
+import { fetchUserProgress } from '../../services/theoryDojoApi';
 import type { ProgressInsight, ProgressLesson, ProgressStats } from '../../types/learning';
 
 type Filter = 'all' | 'completed' | 'practice';
@@ -18,19 +20,34 @@ const filters: { id: Filter; label: string }[] = [
   { id: 'practice', label: 'Needs practice' },
 ];
 
-interface MyProgressProps {
-  stats?: ProgressStats;
-  insight?: ProgressInsight | null;
-  lessons?: ProgressLesson[];
-}
-
-export function MyProgress({
-  stats = { lessonsCompleted: 0, streakDays: 0, week: [] },
-  insight = null,
-  lessons = [],
-}: MyProgressProps) {
+export function MyProgress() {
   const [filter, setFilter] = useState<Filter>('all');
-  const [openId, setOpenId] = useState<string | null>(lessons[0]?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [stats, setStats] = useState<ProgressStats>({ lessonsCompleted: 0, streakDays: 0, week: [] });
+  const [insight, setInsight] = useState<ProgressInsight | null>(null);
+  const [lessons, setLessons] = useState<ProgressLesson[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadProgress = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const payload = await fetchUserProgress('react-fundamentals');
+      setStats(payload.stats);
+      setInsight(payload.insight);
+      setLessons(payload.lessons);
+      setOpenId(payload.lessons[0]?.id ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load learner progress.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProgress();
+  }, [loadProgress]);
 
   const visible = lessons.filter((lesson) => {
     const latest = lesson.attempts[0];
@@ -40,6 +57,26 @@ export function MyProgress({
     if (filter === 'practice') return !passed;
     return true;
   });
+
+  if (loading) {
+    return (
+      <Panel className="p-8 text-center">
+        <p className="text-sm font-medium text-muted">Loading your progress...</p>
+      </Panel>
+    );
+  }
+
+  if (error) {
+    return (
+      <Panel className="mx-auto max-w-xl p-8 text-center">
+        <h2 className="text-xl font-bold text-ink">Unable to load progress</h2>
+        <p className="mt-2 text-sm text-muted">{error}</p>
+        <Button className="mt-5" onClick={loadProgress}>
+          Retry
+        </Button>
+      </Panel>
+    );
+  }
 
   return (
     <div>

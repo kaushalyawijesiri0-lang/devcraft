@@ -23,6 +23,7 @@ export interface CourseLesson {
   id: number;
   title: string;
   minutes: number;
+  level?: string;
   status: LessonStatus;
 }
 
@@ -45,7 +46,7 @@ export interface CheckpointQuestion {
   prompt: string;
   label?: string;
   code: string;
-  answers: string[];
+  answers?: string[];
   explanation?: string;
 }
 
@@ -74,9 +75,32 @@ export interface PuzzleQuestion {
   instruction: string;
   fileName: string;
   code: string;
-  answers: string[];
+  answers?: string[];
   hint: string;
+  explanation?: string;
+}
+
+export interface GradedQuestionResult {
+  puzzleId: number;
+  topic: string;
+  userAnswer: string;
+  correctAnswer: string;
   explanation: string;
+  isCorrect: boolean;
+}
+
+export interface PuzzleSubmitResult {
+  attemptId?: string;
+  attempt: number;
+  score: number;
+  total: number;
+  passed: boolean;
+  xpAwarded: number;
+  missedTopics: string[];
+  results: GradedQuestionResult[];
+  streakDays: number;
+  totalXp: number;
+  completedLessons: number[];
 }
 
 export interface AttemptRecord {

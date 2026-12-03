@@ -10,34 +10,35 @@ import { MentorHelpButton } from '../../components/ui/MentorHelpButton';
 import { StreakFlame } from '../../components/ui/StreakFlame';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { AnswerReviewItem } from '../../components/result/AnswerReviewItem';
-import type { CourseInfo, PuzzleQuestion } from '../../types/learning';
+import type { CourseInfo, PuzzleSubmitResult } from '../../types/learning';
 
-interface PuzzleCompleteProps {
-  course?: Partial<CourseInfo>;
-  questions?: PuzzleQuestion[];
-}
-
-export function PuzzleComplete({ course: propCourse, questions: propQuestions }: PuzzleCompleteProps) {
+export function PuzzleComplete() {
   const reduce = useReducedMotion();
   const navigate = useNavigate();
   const [showReview, setShowReview] = useState(false);
+
   const state = useLocation().state as {
-    answers?: Record<number, string>;
-    questions?: PuzzleQuestion[];
+    result?: PuzzleSubmitResult;
+    lessonId?: number;
     course?: Partial<CourseInfo>;
   } | null;
 
-  const questions = state?.questions ?? propQuestions ?? [];
-  const course = state?.course ?? propCourse;
-  const answers = state?.answers ?? {};
+  const result = state?.result;
+  const course = state?.course;
+  const lessonId = state?.lessonId ?? course?.lessonIndex ?? 1;
 
-  const completedLessons = course?.lessonIndex ?? 0;
-  const totalLessons = course?.totalLessons ?? 0;
+  const score = result?.score ?? 0;
+  const total = result?.total ?? 0;
+  const attempt = result?.attempt ?? course?.attempt ?? 1;
+  const streakDays = result?.streakDays ?? course?.streakDays ?? 1;
+  const completedLessons = result?.completedLessons?.length ?? course?.lessonIndex ?? 0;
+  const totalLessons = course?.totalLessons ?? 8;
   const pct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+  const reviewItems = result?.results ?? [];
 
   const handleNextLesson = () => {
-    const nextIndex = (course?.lessonIndex ?? 0) + 1;
-    navigate(nextIndex > 0 ? `/theory-dojo?lesson=${nextIndex}` : '/theory-dojo');
+    const nextIndex = lessonId + 1;
+    navigate(nextIndex <= totalLessons ? `/theory-dojo?lesson=${nextIndex}` : '/theory-dojo');
   };
 
   return (
@@ -49,7 +50,7 @@ export function PuzzleComplete({ course: propCourse, questions: propQuestions }:
             {course?.lessonTitle ?? 'Lesson Result'}
           </h1>
           <p className="mt-2 text-muted">
-            {course?.title ?? 'Course'} · Lesson {completedLessons} of {totalLessons}
+            {course?.title ?? 'Theory Dojo'} · Lesson {course?.lessonIndex ?? lessonId} of {totalLessons}
           </p>
         </div>
         <MentorHelpButton />
@@ -72,9 +73,12 @@ export function PuzzleComplete({ course: propCourse, questions: propQuestions }:
 
         <div className="mx-auto mt-7 max-w-sm rounded-2xl border border-success-100 bg-success-50 px-6 py-5">
           <p className="text-4xl font-bold tracking-tight text-success-700">
-            {questions.length} / {questions.length} correct
+            {score} / {total} correct
           </p>
-          <p className="mt-1 text-muted">Attempt {course?.attempt ?? 1}</p>
+          <p className="mt-1 text-muted">
+            Attempt {attempt}
+            {result?.xpAwarded ? ` · +${result.xpAwarded} XP` : ''}
+          </p>
           <p className="mt-3 inline-flex items-center gap-2 font-semibold text-success-700">
             <CircleCheckIcon className="h-5 w-5 fill-success text-white" />
             Passed · 100%
@@ -84,7 +88,7 @@ export function PuzzleComplete({ course: propCourse, questions: propQuestions }:
         <div className="my-7 h-px bg-line" />
         <div className="flex items-center justify-center gap-3">
           <StreakFlame className="h-7 w-7" />
-          <p className="text-xl font-bold">{(course?.streakDays ?? 0) + 1}-day streak</p>
+          <p className="text-xl font-bold">{streakDays}-day streak</p>
         </div>
         <p className="mt-1 text-muted">Today's lesson complete!</p>
         <div className="my-7 h-px bg-line" />
@@ -111,19 +115,19 @@ export function PuzzleComplete({ course: propCourse, questions: propQuestions }:
             size="lg"
             onClick={() => setShowReview((s) => !s)}
             aria-expanded={showReview}
-            disabled={questions.length === 0}
+            disabled={reviewItems.length === 0}
           >
             <FileTextIcon className="h-4 w-4" />
             {showReview ? 'Hide answers' : 'Review answers'}
           </Button>
-          <ButtonLink to="/theory-dojo" variant="secondary" size="lg">
+          <ButtonLink to={`/theory-dojo?lesson=${lessonId}`} variant="secondary" size="lg">
             <ArrowLeftIcon className="h-4 w-4 transition-transform duration-150 ease-snappy group-hover:-translate-x-0.5" />
             Back to lessons
           </ButtonLink>
         </div>
 
         <AnimatePresence initial={false}>
-          {showReview && questions.length > 0 && (
+          {showReview && reviewItems.length > 0 && (
             <motion.ul
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
@@ -131,8 +135,16 @@ export function PuzzleComplete({ course: propCourse, questions: propQuestions }:
               transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
               className="mt-6 space-y-3 overflow-hidden text-left"
             >
-              {questions.map((q, i) => (
-                <AnswerReviewItem key={q.id} question={q} number={i + 1} userAnswer={answers[q.id]} correct />
+              {reviewItems.map((item, i) => (
+                <AnswerReviewItem
+                  key={item.puzzleId}
+                  topic={item.topic}
+                  number={i + 1}
+                  userAnswer={item.userAnswer}
+                  correctAnswer={item.correctAnswer}
+                  explanation={item.explanation}
+                  correct={item.isCorrect}
+                />
               ))}
             </motion.ul>
           )}

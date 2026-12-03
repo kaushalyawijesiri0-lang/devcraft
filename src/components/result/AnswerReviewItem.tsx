@@ -5,15 +5,30 @@ import { RichText } from '../ui/RichText';
 import type { PuzzleQuestion } from '../../types/learning';
 
 interface AnswerReviewItemProps {
-  question: PuzzleQuestion;
+  question?: PuzzleQuestion;
+  topic?: string;
   number: number;
   userAnswer: string | undefined;
+  correctAnswer?: string;
+  explanation?: string;
   correct: boolean;
 }
 
-export function AnswerReviewItem({ question, number, userAnswer, correct }: AnswerReviewItemProps) {
+export function AnswerReviewItem({
+  question,
+  topic,
+  number,
+  userAnswer,
+  correctAnswer,
+  explanation,
+  correct,
+}: AnswerReviewItemProps) {
   const [open, setOpen] = useState(!correct);
-  const panelId = `review-${question.id}`;
+  const itemKey = question?.id ?? number;
+  const panelId = `review-${itemKey}`;
+  const displayTopic = topic ?? question?.topic ?? 'Concept';
+  const expected = correctAnswer ?? question?.answers?.[0] ?? '';
+  const explanationText = explanation ?? question?.explanation ?? '';
 
   return (
     <li className="rounded-xl border border-line bg-white transition-[border-color] duration-150 hover:border-primary/30">
@@ -30,7 +45,7 @@ export function AnswerReviewItem({ question, number, userAnswer, correct }: Answ
           <CircleXIcon className="h-7 w-7 shrink-0 fill-danger text-white" aria-label="Incorrect" />
         )}
         <span className="flex-1 font-semibold">
-          Question {number} <span className="text-muted">·</span> {question.topic}
+          Question {number} <span className="text-muted">·</span> {displayTopic}
         </span>
         <ChevronDownIcon
           className={`h-5 w-5 text-muted transition-transform duration-200 ease-snappy ${open ? 'rotate-180' : ''}`}
@@ -61,14 +76,18 @@ export function AnswerReviewItem({ question, number, userAnswer, correct }: Answ
                 <div>
                   <p className="text-sm font-medium text-muted">Correct answer</p>
                   <p className="mt-1.5 rounded-lg bg-subtle px-4 py-3 font-mono text-sm text-ink">
-                    {question.answers[0]}
+                    {expected}
                   </p>
                 </div>
               </div>
-              <p className="mt-3 text-sm font-medium text-muted">Explanation</p>
-              <div className="mt-1 text-[15px] leading-relaxed text-ink/80">
-                <RichText text={question.explanation} />
-              </div>
+              {explanationText && (
+                <>
+                  <p className="mt-3 text-sm font-medium text-muted">Explanation</p>
+                  <div className="mt-1 text-[15px] leading-relaxed text-ink/80">
+                    <RichText text={explanationText} />
+                  </div>
+                </>
+              )}
             </div>
           </motion.div>
         )}
