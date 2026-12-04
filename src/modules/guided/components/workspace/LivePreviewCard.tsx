@@ -5,6 +5,7 @@ import { TestAssertion } from '../../types/guided.types';
 
 interface LivePreviewCardProps {
   checks: TestAssertion[];
+  previewPayload?: unknown;
 }
 
 interface MockTask {
@@ -20,7 +21,7 @@ const initialTasks: MockTask[] = [
   { id: '4', title: 'Write Documentation', completed: false },
 ];
 
-export const LivePreviewCard: React.FC<LivePreviewCardProps> = ({ checks }) => {
+export const LivePreviewCard: React.FC<LivePreviewCardProps> = ({ checks, previewPayload }) => {
   const [tab, setTab] = useState<'preview' | 'api'>('preview');
   const [tasks, setTasks] = useState<MockTask[]>(initialTasks);
   const [filter, setFilter] = useState<'All' | 'Pending' | 'Completed'>('All');
@@ -54,17 +55,20 @@ export const LivePreviewCard: React.FC<LivePreviewCardProps> = ({ checks }) => {
     );
   };
 
-  const jsonResponse = allPassed
-    ? JSON.stringify(
-        tasks.map((t) => ({
-          _id: `68f1c2d3${t.id}`,
-          title: t.title,
-          completed: t.completed,
-        })),
-        null,
-        2
-      )
-    : `{
+  const jsonResponse =
+    previewPayload !== undefined
+      ? JSON.stringify(previewPayload, null, 2)
+      : allPassed
+      ? JSON.stringify(
+          tasks.map((t) => ({
+            _id: `68f1c2d3${t.id}`,
+            title: t.title,
+            completed: t.completed,
+          })),
+          null,
+          2
+        )
+      : `{
   "message": "Waiting for GET /api/tasks route validation..."
 }`;
 
