@@ -10,6 +10,15 @@ import { ScrollToTop } from './components/layout/ScrollToTop';
 // Placeholder view for modules being developed by team members
 import { ComingSoon } from './pages/ComingSoon';
 import { LaunchpadDashboard } from './pages/LaunchpadDashboard';
+import { BlogExplorePage } from './modules/blogs-community/pages/BlogExplorePage';
+import { BlogArticlePage } from './modules/blogs-community/pages/BlogArticlePage';
+import { BlogWritePage } from './modules/blogs-community/pages/BlogWritePage';
+import { BlogMyPage } from './modules/blogs-community/pages/BlogMyPage';
+import { BlogSavedPage } from './modules/blogs-community/pages/BlogSavedPage';
+import { CommunityExplorePage } from './modules/blogs-community/pages/CommunityExplorePage';
+import { CommunityMyPage } from './modules/blogs-community/pages/CommunityMyPage';
+import { CommunityChatPage } from './modules/blogs-community/pages/CommunityChatPage';
+import { CommunityCreatePage } from './modules/blogs-community/pages/CommunityCreatePage';
 
 export function App() {
   return (
@@ -36,7 +45,16 @@ export function App() {
             <Route path="/guided-workspace" element={<ComingSoon />} />
             <Route path="/arena/*" element={<ComingSoon />} />
             <Route path="/debug-arena" element={<ComingSoon />} />
+            <Route path="/blogs" element={<BlogExplorePage />} />
+            <Route path="/blogs/write" element={<BlogWritePage />} />
+            <Route path="/blogs/mine" element={<BlogMyPage />} />
+            <Route path="/blogs/saved" element={<BlogSavedPage />} />
+            <Route path="/blogs/:slug" element={<BlogArticlePage />} />
             <Route path="/blogs/*" element={<ComingSoon />} />
+            <Route path="/community" element={<CommunityExplorePage />} />
+            <Route path="/community/mine" element={<CommunityMyPage />} />
+            <Route path="/community/chat" element={<CommunityChatPage />} />
+            <Route path="/community/create" element={<CommunityCreatePage />} />
             <Route path="/community/*" element={<ComingSoon />} />
             <Route path="/mentorship/*" element={<ComingSoon />} />
             <Route path="/leaderboard/*" element={<ComingSoon />} />
