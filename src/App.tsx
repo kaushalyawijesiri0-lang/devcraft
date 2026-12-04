@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { MentorshipRoutes } from './modules/mentorship/MentorshipRoutes';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
@@ -14,6 +14,9 @@ import { LaunchpadDashboard } from './pages/LaunchpadDashboard';
 
 // Feature 01: Guided Coding Workspace
 import { GuidedCatalogPage, WorkspacePage } from './modules/guided';
+
+// Module 01: Theory Dojo (lazy-loaded + ErrorBoundary isolated inside TheoryDojoRoutes)
+const TheoryDojoRoutes = lazy(() => import('./modules/theory-dojo/TheoryDojoRoutes'));
 
 export function App() {
   return (
@@ -41,8 +44,17 @@ export function App() {
             <Route path="/workspace" element={<Navigate to="/guided/mern-task-manager/workspace" replace />} />
             <Route path="/guided-workspace" element={<Navigate to="/guided" replace />} />
 
+            {/* Module 01: Theory Dojo */}
+            <Route
+              path="/theory-dojo/*"
+              element={
+                <Suspense fallback={<div className="p-8 text-sm text-muted">Loading Theory Dojo...</div>}>
+                  <TheoryDojoRoutes />
+                </Suspense>
+              }
+            />
+
             {/* Other Feature Modules - Handled by ComingSoon until each member connects their module */}
-            <Route path="/theory-dojo/*" element={<ComingSoon />} />
             <Route path="/arena/*" element={<ComingSoon />} />
             <Route path="/debug-arena" element={<ComingSoon />} />
             <Route path="/blogs/*" element={<ComingSoon />} />
