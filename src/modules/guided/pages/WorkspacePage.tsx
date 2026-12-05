@@ -39,6 +39,8 @@ export const WorkspacePage: React.FC = () => {
     loadSolution,
     validationStatus,
     testResults,
+    diagnostics,
+    previewPayload,
     consecutiveFails,
     executionLogs,
     clearLogs,
@@ -50,6 +52,9 @@ export const WorkspacePage: React.FC = () => {
     handlePassConceptCheck,
     showMemeModal,
     setShowMemeModal,
+    activeMeme,
+    handleMemeReaction,
+    handleNextMeme,
     showCompletionModal,
     setShowCompletionModal,
     goToNextStep,
@@ -126,6 +131,7 @@ export const WorkspacePage: React.FC = () => {
               activeFileName={activeFileName}
               activeFile={activeFile}
               code={currentCode}
+              diagnostics={diagnostics}
               onCodeChange={updateCurrentCode}
               onSelectFile={(name) => setActiveFileName(name)}
               onReset={resetCurrentFile}
@@ -139,7 +145,7 @@ export const WorkspacePage: React.FC = () => {
 
         {/* Column 3 (Right): Live Preview & Test Runner */}
         <div className="order-3 flex flex-col gap-5">
-          <LivePreviewCard checks={testResults} />
+          <LivePreviewCard checks={testResults} previewPayload={previewPayload} />
           <ConsoleRunner
             testResults={testResults}
             logs={executionLogs}
@@ -164,6 +170,9 @@ export const WorkspacePage: React.FC = () => {
       <MemeBreakModal
         isOpen={showMemeModal}
         consecutiveFails={consecutiveFails}
+        meme={activeMeme}
+        onReact={handleMemeReaction}
+        onNextMeme={handleNextMeme}
         onClose={() => setShowMemeModal(false)}
       />
 
