@@ -13,17 +13,25 @@ import { guidedProjectsList } from '../data/projectsData';
 import { mernTaskManagerSteps } from '../data/projectSteps';
 import {
   fetchContextualMeme,
+  fetchGuidedProjectDetail,
+  fetchProjectProgress,
   reactToMeme,
   saveWorkspaceBuffers,
   validateStepCode,
   verifyConceptCheckpoint,
 } from '../services/guidedApi';
-
-const STORAGE_KEY_PREFIX = 'devcraft_workspace_';
+import { getStoredUser } from '../../../utils/auth';
 
 export function useWorkspaceState(projectId = 'mern-task-manager') {
-  // 1. Find project
+  const userEmailKey = useMemo(() => getStoredUser().email.toLowerCase(), []);
+  const storagePrefix = `devcraft_workspace_${userEmailKey}_`;
+  const [remoteProject, setRemoteProject] = useState<GuidedProject | null>(null);
+
+  // 1. Find project (prefer backend steps once loaded, fallback to local catalog)
   const project: GuidedProject = useMemo(() => {
+    if (remoteProject && remoteProject.id === projectId) {
+      return remoteProject;
+    }
     const found = sampleProjects.find((p) => p.id === projectId);
     if (found) return found;
     const cat = guidedProjectsList.find((p) => p.id === projectId);
@@ -33,7 +41,7 @@ export function useWorkspaceState(projectId = 'mern-task-manager') {
         title: cat.title,
         tagline: cat.description,
         description: cat.overview,
-        category: (cat.type === 'Full Stack' ? 'fullstack' : cat.type === 'API' ? 'backend' : 'frontend') as any,
+        category: (cat.type === 'Full Stack' ? 'fullstack' : cat.type === 'API' ? 'backend' : 'frontend') as GuidedProject['category'],
         difficulty: cat.difficulty,
         durationMinutes: cat.minutes,
         totalSteps: cat.totalSteps,
@@ -45,22 +53,42 @@ export function useWorkspaceState(projectId = 'mern-task-manager') {
       };
     }
     return sampleProjects[0];
+  }, [projectId, remoteProject]);
+
+  // Load real project steps from backend GET /api/guided/projects/:projectId
+  useEffect(() => {
+    let active = true;
+    fetchGuidedProjectDetail(projectId).then((loaded) => {
+      if (!active || !loaded) return;
+      setRemoteProject(loaded);
+      setFileBuffers((prev) => {
+        const next = { ...prev };
+        loaded.steps.forEach((step) => {
+          step.files.forEach((file) => {
+            const key = `${step.id}:${file.path}`;
+            if (next[key] === undefined) {
+              next[key] = file.initialCode;
+            }
+          });
+        });
+        return next;
+      });
+    });
+    return () => {
+      active = false;
+    };
   }, [projectId]);
 
-  // 2. Step index
+  // 2. Step index (new users always start at Step 1 / index 0)
   const [activeStepIndex, setActiveStepIndex] = useState<number>(() => {
     try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}${project.id}_step_index`);
+      const saved = localStorage.getItem(`${storagePrefix}${project.id}_step_index`);
       if (saved !== null) {
         const idx = parseInt(saved, 10);
         if (!isNaN(idx) && idx >= 0 && idx < project.steps.length) return idx;
       }
     } catch (_err) {
       console.warn('Could not parse step index', _err);
-    }
-    const cat = guidedProjectsList.find((p) => p.id === projectId);
-    if (cat && typeof cat.completedSteps === 'number' && cat.completedSteps > 0 && cat.completedSteps < project.steps.length) {
-      return cat.completedSteps;
     }
     return 0;
   });
@@ -69,7 +97,7 @@ export function useWorkspaceState(projectId = 'mern-task-manager') {
   // 3. User code buffers map: { [fileKey: string]: string }
   const [fileBuffers, setFileBuffers] = useState<Record<string, string>>(() => {
     try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}${project.id}_buffers`);
+      const saved = localStorage.getItem(`${storagePrefix}${project.id}_buffers`);
       if (saved) return JSON.parse(saved);
     } catch (_err) {
       console.warn('Could not parse saved workspace buffers', _err);
@@ -97,7 +125,7 @@ export function useWorkspaceState(projectId = 'mern-task-manager') {
   // 5. Completed steps & Concept check records
   const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>(() => {
     try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}${project.id}_completed`);
+      const saved = localStorage.getItem(`${storagePrefix}${project.id}_completed`);
       if (saved) return JSON.parse(saved);
     } catch (_err) {
       console.warn('Could not parse completed steps', _err);
@@ -107,13 +135,53 @@ export function useWorkspaceState(projectId = 'mern-task-manager') {
 
   const [conceptChecksCleared, setConceptChecksCleared] = useState<Record<string, boolean>>(() => {
     try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}${project.id}_concepts`);
+      const saved = localStorage.getItem(`${storagePrefix}${project.id}_concepts`);
       if (saved) return JSON.parse(saved);
     } catch (_err) {
       console.warn('Could not parse concept checks', _err);
     }
     return {};
   });
+
+  // Restore per-user saved progress from backend on mount
+  useEffect(() => {
+    let active = true;
+    fetchProjectProgress(project.id).then((progress) => {
+      if (!active || !progress) return;
+
+      if (Array.isArray(progress.completedSteps)) {
+        const nextCompleted: Record<string, boolean> = {};
+        progress.completedSteps.forEach((id) => {
+          nextCompleted[id] = true;
+        });
+        setCompletedSteps(nextCompleted);
+      }
+
+      if (Array.isArray(progress.clearedConceptChecks)) {
+        const nextChecks: Record<string, boolean> = {};
+        progress.clearedConceptChecks.forEach((id) => {
+          nextChecks[id] = true;
+        });
+        setConceptChecksCleared(nextChecks);
+      }
+
+      if (progress.fileBuffers && Object.keys(progress.fileBuffers).length > 0) {
+        setFileBuffers((prev) => ({ ...prev, ...progress.fileBuffers }));
+      }
+
+      if (
+        typeof progress.currentStepIndex === 'number' &&
+        progress.currentStepIndex >= 0 &&
+        progress.currentStepIndex < project.steps.length
+      ) {
+        setActiveStepIndex(progress.currentStepIndex);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [project.id, project.steps.length]);
 
   // 6. Validation states
   const [validationStatus, setValidationStatus] = useState<'idle' | 'running' | 'success' | 'failed'>('idle');
@@ -191,23 +259,23 @@ export function useWorkspaceState(projectId = 'mern-task-manager') {
     }
   }, [currentStep.id, currentStep.conceptCheck, conceptChecksCleared]);
 
-  // Save to localStorage + debounced backend autosave
+  // Save to user-scoped localStorage + debounced backend autosave
   useEffect(() => {
     try {
-      localStorage.setItem(`${STORAGE_KEY_PREFIX}${project.id}_buffers`, JSON.stringify(fileBuffers));
-      localStorage.setItem(`${STORAGE_KEY_PREFIX}${project.id}_completed`, JSON.stringify(completedSteps));
-      localStorage.setItem(`${STORAGE_KEY_PREFIX}${project.id}_concepts`, JSON.stringify(conceptChecksCleared));
-      localStorage.setItem(`${STORAGE_KEY_PREFIX}${project.id}_step_index`, String(activeStepIndex));
+      localStorage.setItem(`${storagePrefix}${project.id}_buffers`, JSON.stringify(fileBuffers));
+      localStorage.setItem(`${storagePrefix}${project.id}_completed`, JSON.stringify(completedSteps));
+      localStorage.setItem(`${storagePrefix}${project.id}_concepts`, JSON.stringify(conceptChecksCleared));
+      localStorage.setItem(`${storagePrefix}${project.id}_step_index`, String(activeStepIndex));
     } catch (_err) {
       console.warn('Could not save workspace state', _err);
     }
 
     const timer = window.setTimeout(() => {
-      saveWorkspaceBuffers(project.id, fileBuffers);
+      saveWorkspaceBuffers(project.id, fileBuffers, activeStepIndex);
     }, 1500);
 
     return () => window.clearTimeout(timer);
-  }, [project.id, activeStepIndex, fileBuffers, completedSteps, conceptChecksCleared]);
+  }, [storagePrefix, project.id, activeStepIndex, fileBuffers, completedSteps, conceptChecksCleared]);
 
   // Active file object & current code
   const activeFile = useMemo(() => {

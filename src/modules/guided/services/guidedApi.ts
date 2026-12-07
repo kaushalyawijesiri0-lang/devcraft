@@ -1,7 +1,9 @@
 import { getStoredUser } from '../../../utils/auth';
 import { memeRepository } from '../data/memeRepository';
+import { guidedProjectsList, type GuidedProjectItem } from '../data/projectsData';
 import type {
   EditorDiagnostic,
+  GuidedProject,
   MemeItem,
   MemeReaction,
   MemeTriggerContext,
@@ -146,6 +148,184 @@ function runLocalFallbackValidation(
   };
 }
 
+interface ApiGuidedProject {
+  slug: string;
+  title: string;
+  description: string;
+  overview: string;
+  difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
+  type: 'Full Stack' | 'Web App' | 'API';
+  duration: string;
+  minutes: number;
+  totalSteps: number;
+  xp: number;
+  technologies: string[];
+  skills: string[];
+  image: string;
+  popularity: number;
+  rating: number;
+  reviewsCount: number;
+  roadmap?: GuidedProjectItem['roadmap'];
+}
+
+export interface UserProjectProgressDTO {
+  projectSlug: string;
+  currentStepIndex: number;
+  completedSteps: string[];
+  clearedConceptChecks: string[];
+  fileBuffers?: Record<string, string>;
+  totalXpEarned: number;
+  status: 'in_progress' | 'completed';
+}
+
+export async function fetchGuidedProjects(): Promise<GuidedProjectItem[]> {
+  const rows = await requestWithFallback<ApiGuidedProject[]>(
+    '/guided/projects',
+    { method: 'GET' },
+    () => [],
+    false
+  );
+
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return guidedProjectsList.map((p) => ({ ...p, completedSteps: 0 }));
+  }
+
+  return rows.map((p) => {
+    const local = guidedProjectsList.find((item) => item.id === p.slug);
+    return {
+      id: p.slug,
+      title: p.title,
+      description: p.description,
+      overview: p.overview,
+      difficulty: p.difficulty,
+      duration: p.duration,
+      minutes: p.minutes,
+      totalSteps: p.totalSteps,
+      completedSteps: 0,
+      tech: p.technologies || [],
+      type: p.type,
+      image: p.image || local?.image || '',
+      xp: p.xp,
+      reviews: p.reviewsCount ?? local?.reviews ?? 0,
+      rating: p.rating ?? 4.5,
+      popularity: p.popularity ?? 0,
+      skills: p.skills || [],
+      roadmap: p.roadmap && p.roadmap.length > 0 ? p.roadmap : local?.roadmap,
+    };
+  });
+}
+
+interface ApiProjectStep {
+  stepId: string;
+  stepNumber: number;
+  title: string;
+  subtitle: string;
+  estimatedMinutes: number;
+  xpReward: number;
+  objectives: { id: string; text: string }[];
+  instructionsMarkdown: string[];
+  codeSnippets?: { title: string; code: string }[];
+  hints: {
+    level1: string;
+    level2: string;
+    solutionSnippet?: string;
+  };
+  files: ProjectStep['files'];
+  defaultActiveFile: string;
+  conceptCheck?: ProjectStep['conceptCheck'];
+  unitTests?: Array<{
+    id: string;
+    name: string;
+    description: string;
+    errorHint?: string;
+  }>;
+}
+
+interface ApiGuidedProjectDetail extends ApiGuidedProject {
+  steps?: ApiProjectStep[];
+}
+
+export async function fetchGuidedProjectDetail(
+  projectId: string
+): Promise<GuidedProject | null> {
+  const detail = await requestWithFallback<ApiGuidedProjectDetail | null>(
+    `/guided/projects/${encodeURIComponent(projectId)}`,
+    { method: 'GET' },
+    () => null,
+    false
+  );
+
+  if (!detail || !Array.isArray(detail.steps) || detail.steps.length === 0) {
+    return null;
+  }
+
+  const category: GuidedProject['category'] =
+    detail.type === 'Full Stack'
+      ? 'fullstack'
+      : detail.type === 'API'
+        ? 'backend'
+        : 'frontend';
+
+  return {
+    id: detail.slug,
+    title: detail.title,
+    tagline: detail.description,
+    description: detail.overview,
+    category,
+    difficulty: detail.difficulty,
+    durationMinutes: detail.minutes,
+    totalSteps: detail.steps.length,
+    xpPoints: detail.xp,
+    technologies: detail.technologies || ['MongoDB', 'Express', 'React', 'Node.js'],
+    color: 'from-blue-600 to-indigo-600',
+    iconName: 'Code2',
+    steps: detail.steps.map((s) => ({
+      stepNumber: s.stepNumber,
+      id: s.stepId,
+      title: s.title,
+      subtitle: s.subtitle,
+      estimatedMinutes: s.estimatedMinutes || 12,
+      xpReward: s.xpReward || 50,
+      objectives: (s.objectives || []).map((o) => ({
+        id: o.id,
+        text: o.text,
+        completed: false,
+      })),
+      instructionsMarkdown: s.instructionsMarkdown || [],
+      codeSnippets: s.codeSnippets || [],
+      hints: s.hints,
+      files: s.files || [],
+      defaultActiveFile: s.defaultActiveFile,
+      conceptCheck: s.conceptCheck,
+      tests: (s.unitTests || []).map((t) => ({
+        id: t.id,
+        name: t.name,
+        description: t.description,
+        passed: false,
+        errorHint: t.errorHint,
+      })),
+    })),
+  };
+}
+
+export function fetchAllUserProgress(): Promise<UserProjectProgressDTO[]> {
+  return requestWithFallback<UserProjectProgressDTO[]>(
+    '/guided/progress',
+    { method: 'GET' },
+    () => []
+  );
+}
+
+export function fetchProjectProgress(
+  projectId: string
+): Promise<UserProjectProgressDTO | null> {
+  return requestWithFallback<UserProjectProgressDTO | null>(
+    `/guided/projects/${encodeURIComponent(projectId)}/progress`,
+    { method: 'GET' },
+    () => null
+  );
+}
+
 export function validateStepCode(
   projectId: string,
   step: ProjectStep,
@@ -179,13 +359,14 @@ export function verifyConceptCheckpoint(
 
 export function saveWorkspaceBuffers(
   projectId: string,
-  fileBuffers: Record<string, string>
+  fileBuffers: Record<string, string>,
+  currentStepIndex?: number
 ): Promise<{ saved: boolean }> {
   return requestWithFallback<{ saved: boolean }>(
     `/guided/projects/${encodeURIComponent(projectId)}/buffers`,
     {
       method: 'PUT',
-      body: JSON.stringify({ fileBuffers }),
+      body: JSON.stringify({ fileBuffers, currentStepIndex }),
     },
     () => ({ saved: true })
   );

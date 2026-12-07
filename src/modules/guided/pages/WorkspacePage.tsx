@@ -145,7 +145,12 @@ export const WorkspacePage: React.FC = () => {
 
         {/* Column 3 (Right): Live Preview & Test Runner */}
         <div className="order-3 flex flex-col gap-5">
-          <LivePreviewCard checks={testResults} previewPayload={previewPayload} />
+          <LivePreviewCard
+            checks={testResults}
+            projectId={project.id}
+            projectTitle={project.title}
+            previewPayload={previewPayload}
+          />
           <ConsoleRunner
             testResults={testResults}
             logs={executionLogs}
