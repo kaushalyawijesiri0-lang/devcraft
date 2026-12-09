@@ -18,6 +18,16 @@ import { GuidedCatalogPage, WorkspacePage } from './modules/guided';
 // Module 01: Theory Dojo (lazy-loaded + ErrorBoundary isolated inside TheoryDojoRoutes)
 const TheoryDojoRoutes = lazy(() => import('./modules/theory-dojo/TheoryDojoRoutes'));
 
+const ArenaRoutes = lazy(() => import('./modules/arena-simulator/ArenaRoutes'));
+
+function ArenaFeature({ leaderboard = false }: { leaderboard?: boolean }) {
+  return (
+    <Suspense fallback={<div className="p-8 text-sm text-muted">Loading challenges and rankings...</div>}>
+      <ArenaRoutes leaderboard={leaderboard} />
+    </Suspense>
+  );
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -55,12 +65,12 @@ export function App() {
             />
 
             {/* Other Feature Modules - Handled by ComingSoon until each member connects their module */}
-            <Route path="/arena/*" element={<ComingSoon />} />
-            <Route path="/debug-arena" element={<ComingSoon />} />
+            <Route path="/arena/*" element={<ArenaFeature />} />
+            <Route path="/debug-arena" element={<Navigate to="/arena" replace />} />
             <Route path="/blogs/*" element={<ComingSoon />} />
             <Route path="/community/*" element={<ComingSoon />} />
             <Route path="/mentorship/*" element={<MentorshipRoutes />} />
-            <Route path="/leaderboard/*" element={<ComingSoon />} />
+            <Route path="/leaderboard/*" element={<ArenaFeature leaderboard />} />
 
             {/* Utility Pages */}
             <Route path="/settings" element={<ComingSoon />} />
