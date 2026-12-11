@@ -11,7 +11,7 @@ import { ScrollToTop } from './components/layout/ScrollToTop';
 // Placeholder view for modules being developed by team members
 import { ComingSoon } from './pages/ComingSoon';
 import { LaunchpadDashboard } from './pages/LaunchpadDashboard';
-import { Landing, Login, Signup } from './modules/landing';
+import { Landing, Login, Signup, AdminMentorApprovals } from './modules/landing';
 
 // Feature 01: Guided Coding Workspace
 import { GuidedCatalogPage, WorkspacePage } from './modules/guided';
@@ -32,6 +32,7 @@ export function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/admin/mentors" element={<AdminMentorApprovals />} />
 
           {/* Main App Layout Shell */}
           <Route element={<AppShell />}>
